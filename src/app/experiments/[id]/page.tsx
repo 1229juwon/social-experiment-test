@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useParams } from 'next/navigation';
 import UserProfile from '@/components/UserProfile';
 import ConformityExperiment from '@/components/experiments/ConformityExperiment';
 import BystanderEffectExperiment from '@/components/experiments/BystanderEffectExperiment';
@@ -14,12 +14,6 @@ import GroupPolarizationExperiment from '@/components/experiments/GroupPolarizat
 import RiskToleranceExperiment from '@/components/experiments/RiskToleranceExperiment';
 import PersonalityTypeExperiment from '@/components/experiments/PersonalityTypeExperiment';
 import Link from 'next/link';
-
-interface ExperimentPageProps {
-  params: {
-    id: string;
-  };
-}
 
 const experiments: { [key: string]: { name: string; component: React.ComponentType } } = {
   conformity: { name: '동조 실험', component: ConformityExperiment },
@@ -35,8 +29,10 @@ const experiments: { [key: string]: { name: string; component: React.ComponentTy
   personality: { name: '개발자 성격 유형', component: PersonalityTypeExperiment },
 };
 
-export default function ExperimentPage({ params }: ExperimentPageProps) {
-  const experiment = experiments[params.id];
+export default function ExperimentPage() {
+  const params = useParams();
+  const id = params?.id as string;
+  const experiment = experiments[id];
 
   if (!experiment) {
     return (
@@ -76,17 +72,17 @@ export default function ExperimentPage({ params }: ExperimentPageProps) {
 
         <UserProfile />
 
-        <div className="mb-6 flex gap-3">
-          <Link
-            href="/"
-            className="px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg transition"
-          >
-            ← 돌아가기
-          </Link>
-          <div className="flex-1 text-right text-sm text-gray-600 dark:text-gray-400">
-            URL: /experiments/{params.id}
+          <div className="flex gap-3">
+            <Link
+              href="/"
+              className="px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg transition"
+            >
+              ← 돌아가기
+            </Link>
+            <div className="flex-1 text-right text-sm text-gray-600 dark:text-gray-400">
+              URL: /experiments/{id}
+            </div>
           </div>
-        </div>
 
         <Component />
       </main>
