@@ -1,10 +1,8 @@
 'use client';
 
-interface ExperimentSelectorProps {
-  onSelect: (experiment: string) => void;
-}
+import Link from 'next/link';
 
-export default function ExperimentSelector({ onSelect }: ExperimentSelectorProps) {
+export default function ExperimentSelector() {
   const experiments = [
     {
       id: 'conformity',
@@ -77,22 +75,24 @@ export default function ExperimentSelector({ onSelect }: ExperimentSelectorProps
   return (
     <div className="grid md:grid-cols-3 gap-6 max-w-7xl mx-auto">
       {experiments.map((exp) => (
-        <div
+        <Link
           key={exp.id}
-          onClick={() => onSelect(exp.id)}
-          className="bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:shadow-xl transition cursor-pointer p-6 hover:scale-105 transform"
+          href={`/experiments/${exp.id}`}
+          className="block"
         >
-          <div className="text-5xl mb-4">{exp.icon}</div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
-            {exp.title}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300 mb-4 text-sm">
-            {exp.description}
-          </p>
-          <button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg transition">
-            실험 시작
-          </button>
-        </div>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:shadow-xl transition cursor-pointer p-6 hover:scale-105 transform h-full">
+            <div className="text-5xl mb-4">{exp.icon}</div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
+              {exp.title}
+            </h2>
+            <p className="text-gray-600 dark:text-gray-300 mb-4 text-sm">
+              {exp.description}
+            </p>
+            <button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg transition">
+              실험 시작
+            </button>
+          </div>
+        </Link>
       ))}
     </div>
   );
