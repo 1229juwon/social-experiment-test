@@ -6,7 +6,7 @@ export default function PersonalityTypeExperiment() {
   const [step, setStep] = useState<'quiz' | 'result'>('quiz');
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [scores, setScores] = useState({ extrovert: 0, introvert: 0, cautious: 0, bold: 0 });
-
+  // extrovert vs introvert, cautious vs bold
   const questions = [
     {
       text: '새 프로젝트가 생겼을 때',
