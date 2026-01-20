@@ -67,28 +67,45 @@ export default function RiskToleranceExperiment() {
     const riskCount = choices.filter((c) => c === 'risk').length;
     const riskPercentage = (riskCount / scenarios.length) * 100;
 
+    let riskProfile = '';
+    if (riskPercentage >= 66) {
+      riskProfile = '높은 위험 감수자';
+    } else if (riskPercentage >= 33) {
+      riskProfile = '균형잡힌 의사결정자';
+    } else {
+      riskProfile = '위험 회피자';
+    }
+
     return (
       <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
         <h2 className="text-3xl font-bold mb-6 text-gray-900 dark:text-white">
-          위험 감수 성향 분석
+          위험 감수 성향 분석 결과
         </h2>
 
         <div className="space-y-6">
           <div className="bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900 dark:to-cyan-900 p-6 rounded-lg">
             <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              당신의 성향
+              당신의 위험 감수 성향
             </h3>
+            <div className="mb-4 text-center">
+              <p className="text-2xl font-bold text-cyan-600 dark:text-cyan-300 mb-1">
+                {riskProfile}
+              </p>
+              <p className="text-lg text-gray-700 dark:text-gray-300">
+                위험 추구 점수: {riskPercentage.toFixed(0)}%
+              </p>
+            </div>
             <div className="flex justify-between items-center mb-4">
               <div className="text-center flex-1">
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">위험 회피</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">안정 추구</p>
                 <p className="text-2xl font-bold text-blue-600 dark:text-blue-300">
-                  {100 - riskPercentage | 0}%
+                  {(100 - riskPercentage).toFixed(0)}%
                 </p>
               </div>
               <div className="text-center flex-1">
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">위험 추구</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">위험 감수</p>
                 <p className="text-2xl font-bold text-cyan-600 dark:text-cyan-300">
-                  {riskPercentage | 0}%
+                  {riskPercentage.toFixed(0)}%
                 </p>
               </div>
             </div>
@@ -97,6 +114,66 @@ export default function RiskToleranceExperiment() {
                 className="bg-gradient-to-r from-blue-600 to-cyan-600 h-4 rounded-full transition-all"
                 style={{ width: `${riskPercentage}%` }}
               ></div>
+            </div>
+          </div>
+
+          <div className="bg-blue-50 dark:bg-blue-900 p-6 rounded-lg">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
+              당신의 성향 분석
+            </h3>
+            {riskPercentage >= 66 ? (
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                당신은 높은 위험을 감수할 수 있는 성향입니다. 새로운 기회에 도전적이며, 불확실한 상황에서도 대담한 결정을 합니다. 이는 창업, 혁신, 새로운 프로젝트에서 유리할 수 있지만, 과도한 위험으로 인한 손실에 주의해야 합니다.
+              </p>
+            ) : riskPercentage >= 33 ? (
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                당신은 상황에 따라 위험과 안정성의 균형을 맞추는 성향입니다. 신중하면서도 필요할 때는 도전할 수 있습니다. 이는 가장 현실적이고 효과적인 의사결정 방식입니다.
+              </p>
+            ) : (
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                당신은 위험을 피하고 안정성을 추구하는 성향입니다. 신중하게 계획하고 손실을 최소화하려고 합니다. 이는 재정 관리나 중요한 결정에서는 좋지만, 새로운 기회를 놓칠 수 있습니다.
+              </p>
+            )}
+            <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
+              <li><strong>강점:</strong> {riskPercentage >= 66 ? '대담함, 창의성, 빠른 결정' : riskPercentage >= 33 ? '균형잡힌 판단, 현실감각, 신중함' : '신중함, 계획성, 손실 회피'}</li>
+              <li><strong>약점:</strong> {riskPercentage >= 66 ? '과도한 자신감, 손실 위험' : riskPercentage >= 33 ? '때로 우유부단함' : '기회 포착 어려움, 혁신 부족'}</li>
+            </ul>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white">시나리오별 선택</h3>
+            {scenarios.map((scenario, idx) => (
+              <div key={idx} className={`p-4 rounded-lg border-l-4 ${choices[idx] === 'risk' ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-900' : 'border-blue-500 bg-blue-50 dark:bg-blue-900'}`}>
+                <p className="font-bold text-gray-900 dark:text-white mb-1">{scenario.title}</p>
+                <p className="text-sm text-gray-700 dark:text-gray-300">
+                  선택: <strong>{choices[idx] === 'risk' ? scenario.riskOption.label : scenario.safeOption.label}</strong>
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-amber-50 dark:bg-amber-900 p-6 rounded-lg">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
+              위험 감수 성향에 영향을 주는 요소들
+            </h3>
+            <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
+              <li><strong>성격(Personality):</strong> 신경증 성향이 높으면 위험 회피 경향</li>
+              <li><strong>경험(Experience):</strong> 과거 손실 경험이 있으면 위험 회피</li>
+              <li><strong>나이와 재무상황:</strong> 나이가 들수록, 자본이 많을수록 위험 감수 경향</li>
+              <li><strong>문화:</strong> 문화에 따라 위험 감수 성향이 다름</li>
+            </ul>
+          </div>
+
+          <button
+            onClick={handleReset}
+            className="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 rounded-lg transition"
+          >
+            다시 시작
+          </button>
+        </div>
+      </div>
+    );
+  }
             </div>
           </div>
 
