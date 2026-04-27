@@ -1,163 +1,358 @@
 'use client';
 
-import { Suspense } from 'react';
-import { useParams } from 'next/navigation';
-import UserProfile from '@/components/UserProfile';
-import ConformityExperiment from '@/components/experiments/ConformityExperiment';
-import BystanderEffectExperiment from '@/components/experiments/BystanderEffectExperiment';
-import AuthorityBiasExperiment from '@/components/experiments/AuthorityBiasExperiment';
-import HaloEffectExperiment from '@/components/experiments/HaloEffectExperiment';
-import ConfirmationBiasExperiment from '@/components/experiments/ConfirmationBiasExperiment';
-import AnchoringEffectExperiment from '@/components/experiments/AnchoringEffectExperiment';
-import FramingEffectExperiment from '@/components/experiments/FramingEffectExperiment';
-import StanfordPrisonExperiment from '@/components/experiments/StanfordPrisonExperiment';
-import GroupPolarizationExperiment from '@/components/experiments/GroupPolarizationExperiment';
-import RiskToleranceExperiment from '@/components/experiments/RiskToleranceExperiment';
-import PersonalityTypeExperiment from '@/components/experiments/PersonalityTypeExperiment';
-import Link from 'next/link';
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
+import type { AIAnalysis } from "@/lib/ai/summarize";
+import {
+    type MoralAxis,
+    getAxisLabel,
+    getExperimentById,
+    getProfileDescription,
+} from "@/lib/trolleyTests";
 
-function LoadingFallback() {
-    return (
-        <div className="flex items-center justify-center py-12">
-            <div className="text-center">
-                <div className="mb-4 inline-flex">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-                </div>
-                <p className="text-gray-600 dark:text-gray-400 text-lg">실험을 불러오는 중...</p>
-            </div>
-        </div>
-    );
-}
-
-function Breadcrumb({ experimentName }: { experimentName: string }) {
-    return (
-        <nav className="mb-6 text-sm">
-            <ol className="flex items-center gap-2">
-                <li>
-                    <Link href="/" className="text-indigo-600 dark:text-indigo-400 hover:underline">
-                        홈
-                    </Link>
-                </li>
-                <li className="text-gray-400">/</li>
-                <li>
-                    <Link href="/" className="text-indigo-600 dark:text-indigo-400 hover:underline">
-                        실험
-                    </Link>
-                </li>
-                <li className="text-gray-400">/</li>
-                <li className="text-gray-700 dark:text-gray-300 font-semibold">{experimentName}</li>
-            </ol>
-        </nav>
-    );
-}
-
-function ExperimentSidebar({
-    experiments,
-    currentId,
-}: {
-    experiments: { [key: string]: { name: string; component: React.ComponentType } };
-    currentId: string;
-}) {
-    const experimentEntries = Object.entries(experiments);
-
-    return (
-        <aside className="hidden lg:block w-64 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700 h-fit sticky top-8">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">모든 실험</h2>
-            <nav className="space-y-2">
-                {experimentEntries.map(([id, { name }]) => (
-                    <Link
-                        key={id}
-                        href={`/experiments/${id}`}
-                        className={`block px-4 py-2 rounded-lg transition duration-200 ${
-                            currentId === id
-                                ? 'bg-indigo-600 text-white font-semibold'
-                                : 'text-gray-700 dark:text-gray-300 hover:bg-indigo-100 dark:hover:bg-gray-700'
-                        }`}
-                    >
-                        {name}
-                    </Link>
-                ))}
-            </nav>
-        </aside>
-    );
-}
-
-const experiments: { [key: string]: { name: string; component: React.ComponentType } } = {
-    conformity: { name: '동조 실험', component: ConformityExperiment },
-    bystander: { name: '방관자 효과', component: BystanderEffectExperiment },
-    authority: { name: '권위에 대한 복종', component: AuthorityBiasExperiment },
-    halo: { name: '하로 효과', component: HaloEffectExperiment },
-    confirmation: { name: '확인 편향', component: ConfirmationBiasExperiment },
-    anchoring: { name: '앵커링 효과', component: AnchoringEffectExperiment },
-    framing: { name: '프레이밍 효과', component: FramingEffectExperiment },
-    stanford: { name: '스탠포드 감옥 실험', component: StanfordPrisonExperiment },
-    polarization: { name: '극성화', component: GroupPolarizationExperiment },
-    risk: { name: '위험 감수 성향', component: RiskToleranceExperiment },
-    personality: { name: '개발자 성격 유형', component: PersonalityTypeExperiment },
-};
+type AnswerMap = Record<string, string>;
 
 export default function ExperimentPage() {
-    const params = useParams();
-    const id = params?.id as string;
-    const experiment = experiments[id];
+    const params = useParams<{ id: string }>();
+    const experiment = getExperimentById(params.id);
+
+    const [answers, setAnswers] = useState<AnswerMap>({});
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [aiSummary, setAiSummary] = useState<string | null>(null);
+    const [aiAnalysis, setAiAnalysis] = useState<AIAnalysis | null>(null);
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiError, setAiError] = useState<string | null>(null);
+    const lastSummaryRequestKeyRef = useRef<string | null>(null);
+
+    const total = experiment?.questions.length ?? 0;
+    const isFinished = total > 0 && Object.keys(answers).length === total;
+    const question = experiment?.questions[currentIndex];
+
+    const result = useMemo(() => {
+        const axisScore: Record<MoralAxis, number> = {
+            utilitarian: 0,
+            deontological: 0,
+            duty: 0,
+        };
+
+        if (experiment) {
+            for (const q of experiment.questions) {
+                const selectedId = answers[q.id];
+                const selected = q.choices.find((choice) => choice.id === selectedId);
+                if (!selected) continue;
+                axisScore.utilitarian += selected.scores.utilitarian;
+                axisScore.deontological += selected.scores.deontological;
+                axisScore.duty += selected.scores.duty;
+            }
+        }
+
+        const sorted = Object.entries(axisScore).sort((a, b) => b[1] - a[1]);
+        const topAxis = sorted[0][0] as MoralAxis;
+        const totalScore = Object.values(axisScore).reduce((sum, value) => sum + value, 0);
+
+        return {
+            topAxis,
+            percentages: Object.entries(axisScore).map(([axis, score]) => ({
+                axis: axis as MoralAxis,
+                score,
+                percent: totalScore === 0 ? 0 : Math.round((score / totalScore) * 100),
+            })),
+        };
+    }, [answers, experiment]);
+
+    const answeredCount = Object.keys(answers).length;
+    const progress = Math.round((answeredCount / total) * 100);
+    const resultSignature = `${result.topAxis}:${result.percentages
+        .map((item) => `${item.axis}-${item.percent}`)
+        .join(",")}`;
+    const summaryRequestKey = experiment ? `${experiment.id}:${resultSignature}` : null;
+    const displayPercentages = result.percentages.map((item) => {
+        const aiAxis = aiAnalysis?.axisInsights.find((insight) => insight.axis === item.axis);
+        return {
+            ...item,
+            percent: aiAxis?.percent ?? item.percent,
+            interpretation: aiAxis?.interpretation ?? null,
+        };
+    });
+
+    useEffect(() => {
+        if (!experiment || !isFinished) {
+            setAiSummary(null);
+            setAiAnalysis(null);
+            setAiError(null);
+            setAiLoading(false);
+            lastSummaryRequestKeyRef.current = null;
+            return;
+        }
+
+        if (lastSummaryRequestKeyRef.current === summaryRequestKey) {
+            return;
+        }
+
+        lastSummaryRequestKeyRef.current = summaryRequestKey;
+
+        let isCancelled = false;
+
+        const fetchSummary = async () => {
+            setAiLoading(true);
+            setAiError(null);
+
+            try {
+                const response = await fetch("/api/summarize", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        result: {
+                            topAxis: result.topAxis,
+                            percentages: result.percentages,
+                            title: experiment.title,
+                            description: experiment.description,
+                        },
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                if (!isCancelled) {
+                    const analysis = (data.analysis ?? null) as AIAnalysis | null;
+                    const summaryText = typeof analysis?.summary === "string" ? analysis.summary.trim() : "";
+                    setAiSummary(summaryText.length > 0 ? summaryText : null);
+                    setAiAnalysis(analysis);
+                }
+            } catch (error) {
+                if (!isCancelled) {
+                    setAiError(error instanceof Error ? error.message : "AI 요약 생성에 실패했습니다.");
+                    setAiSummary(null);
+                    setAiAnalysis(null);
+                    lastSummaryRequestKeyRef.current = null;
+                }
+            } finally {
+                if (!isCancelled) {
+                    setAiLoading(false);
+                }
+            }
+        };
+
+        void fetchSummary();
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [experiment, isFinished, result.percentages, result.topAxis, resultSignature, summaryRequestKey]);
 
     if (!experiment) {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-indigo-950">
-                <main className="container mx-auto px-4 py-8">
-                    <header className="text-center mb-8">
-                        <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">실험을 찾을 수 없습니다</h1>
-                    </header>
-                    <div className="text-center">
-                        <Link href="/" className="inline-block px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition">
-                            홈으로 돌아가기
-                        </Link>
-                    </div>
-                </main>
-            </div>
+            <main className="toss-shell">
+                <Card>
+                    <CardTitle>실험을 찾지 못했어요</CardTitle>
+                    <CardDescription>
+                        요청한 실험 ID가 유효하지 않습니다. 실험 목록에서 다시 시작해 주세요.
+                    </CardDescription>
+                    <Link href="/experiments" className="mt-4 inline-block">
+                        <Button>실험 목록으로</Button>
+                    </Link>
+                </Card>
+            </main>
         );
     }
 
-    const Component = experiment.component;
+    const selectChoice = (questionId: string, choiceId: string) => {
+        setAnswers((prev) => ({ ...prev, [questionId]: choiceId }));
+        setCurrentIndex((prev) => Math.min(prev + 1, total - 1));
+    };
+
+    const movePrevious = () => {
+        setCurrentIndex((prev) => Math.max(prev - 1, 0));
+    };
+
+    const moveNext = () => {
+        setCurrentIndex((prev) => Math.min(prev + 1, total - 1));
+    };
+
+    const resetTest = () => {
+        setAnswers({});
+        setCurrentIndex(0);
+    };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-indigo-950">
-            <main className="container mx-auto px-4 py-8">
-                <header className="mb-8">
-                    <div className="text-center">
-                        <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">군중 심리 실험실</h1>
+        <main className="toss-shell">
+            <section className="rounded-[24px] border border-line bg-surface p-6 shadow-card sm:p-8">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <Badge tone="blue">{experiment.title}</Badge>
+                    <Badge tone="gray">3-question set</Badge>
+                </div>
+                <h1 className="title-xl text-foreground">{experiment.subtitle}</h1>
+                <p className="body-md mt-2 max-w-3xl">{experiment.description}</p>
+
+                <div className="mt-5">
+                    <div className="mb-2 flex items-center justify-between text-sm font-medium text-muted-foreground">
+                        <span>진행률</span>
+                        <span>{progress}%</span>
                     </div>
-                </header>
-
-                <Breadcrumb experimentName={experiment.name} />
-
-                <UserProfile />
-
-                <div className="mb-6 flex items-center justify-between gap-4">
-                    <Link
-                        href="/"
-                        className="px-4 py-2 bg-gray-700 hover:bg-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 text-white rounded-lg transition duration-200 font-medium"
-                    >
-                        ← 돌아가기
-                    </Link>
-                    <div className="text-sm text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-800 px-4 py-2 rounded-lg">
-                        ID: <span className="font-mono text-indigo-600 dark:text-indigo-400">{id}</span>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#e9edf3]">
+                        <div
+                            className="h-full rounded-full bg-primary transition-all duration-300"
+                            style={{ width: `${progress}%` }}
+                        />
                     </div>
                 </div>
+            </section>
 
-                <div className="flex gap-6">
-                    <ExperimentSidebar experiments={experiments} currentId={id} />
+            {!isFinished && question && (
+                <section className="mt-6">
+                    <Card>
+                        <p className="text-sm font-semibold text-primary-strong">
+                            Question {currentIndex + 1} / {total}
+                        </p>
+                        <CardTitle className="mt-1">{question.title}</CardTitle>
+                        <CardDescription className="mt-3 text-[0.96rem] leading-7 text-foreground">
+                            {question.scenario}
+                        </CardDescription>
 
-                    <div className="flex-1">
-                        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 border border-gray-200 dark:border-gray-700">
-                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{experiment.name}</h2>
-                            <Suspense fallback={<LoadingFallback />}>
-                                <Component />
-                            </Suspense>
+                        <div className="mt-6 grid gap-3">
+                            {question.choices.map((choice) => {
+                                const isSelected = answers[question.id] === choice.id;
+
+                                return (
+                                    <button
+                                        key={choice.id}
+                                        type="button"
+                                        onClick={() => selectChoice(question.id, choice.id)}
+                                        className={`rounded-[16px] border p-4 text-left transition-all ${
+                                            isSelected
+                                                ? "border-primary bg-primary-soft"
+                                                : "border-line bg-surface hover:border-[#b8c5d6]"
+                                        }`}
+                                    >
+                                        <p className="text-[1rem] font-semibold text-foreground">{choice.title}</p>
+                                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{choice.detail}</p>
+                                    </button>
+                                );
+                            })}
                         </div>
+
+                        <div className="mt-5 flex flex-wrap gap-2">
+                            <Button
+                                variant="ghost"
+                                onClick={movePrevious}
+                                disabled={currentIndex === 0}
+                            >
+                                이전 문항
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                onClick={moveNext}
+                                disabled={currentIndex === total - 1}
+                            >
+                                다음 문항
+                            </Button>
+                        </div>
+                    </Card>
+                </section>
+            )}
+
+            {isFinished && (
+                <section className="mt-6 space-y-4">
+                    <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+                        <Card>
+                            <Badge tone="green">결과 요약</Badge>
+                            <CardTitle className="mt-3">{getAxisLabel(result.topAxis)} 성향이 가장 높아요</CardTitle>
+                            <CardDescription className="mt-2 text-[0.96rem] leading-7 text-foreground">
+                                {aiLoading ? "AI가 결과를 분석하고 있어요..." : aiSummary ?? getProfileDescription(result.topAxis)}
+                            </CardDescription>
+
+                            {aiLoading && (
+                                <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1.5">
+                                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary" />
+                                    <span
+                                        className="h-2 w-2 animate-bounce rounded-full bg-primary"
+                                        style={{ animationDelay: "0.15s" }}
+                                    />
+                                    <span
+                                        className="h-2 w-2 animate-bounce rounded-full bg-primary"
+                                        style={{ animationDelay: "0.3s" }}
+                                    />
+                                    <span className="ml-1 text-xs font-medium text-primary-strong">분석 중</span>
+                                </div>
+                            )}
+
+                            {aiError && (
+                                <p className="mt-2 text-sm text-danger">
+                                    AI 분석 오류: {aiError}
+                                </p>
+                            )}
+
+                            <div className="mt-6 space-y-3">
+                                {displayPercentages.map((item) => (
+                                    <div key={item.axis}>
+                                        <div className="mb-1 flex items-center justify-between text-sm font-medium">
+                                            <span>{getAxisLabel(item.axis)}</span>
+                                            <span>{item.percent}%</span>
+                                        </div>
+                                        <div className="h-2 overflow-hidden rounded-full bg-[#e9edf3]">
+                                            <div
+                                                className="h-full rounded-full bg-primary"
+                                                style={{ width: `${item.percent}%` }}
+                                            />
+                                        </div>
+                                        {item.interpretation && !aiLoading && (
+                                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                                {item.interpretation}
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {aiAnalysis && !aiLoading && (
+                                <div className="mt-6 rounded-[16px] border border-line bg-primary-soft/40 p-4">
+                                    <p className="text-sm font-semibold text-primary-strong">AI 상세 해석</p>
+                                    {aiAnalysis.detailed.length > 0 && (
+                                        <ul className="mt-2 space-y-1 text-sm leading-6 text-foreground">
+                                            {aiAnalysis.detailed.map((detail, index) => (
+                                                <li key={`${detail}-${index}`}>• {detail}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                    <p className="mt-3 text-sm leading-6 text-foreground">
+                                        <span className="font-semibold">의사결정 스타일:</span> {aiAnalysis.decisionStyle}
+                                    </p>
+                                    <p className="mt-2 text-sm leading-6 text-foreground">
+                                        <span className="font-semibold">추천:</span> {aiAnalysis.recommendation}
+                                    </p>
+                                </div>
+                            )}
+                        </Card>
+
+                        <Card>
+                            <CardTitle>다음 액션</CardTitle>
+                            <CardDescription>
+                                다른 유형 테스트를 진행해서 상황별 판단 차이를 비교해 보세요.
+                            </CardDescription>
+                            <div className="mt-5 grid gap-2">
+                                <Button onClick={resetTest}>같은 테스트 다시하기</Button>
+                                <Link href="/experiments">
+                                    <Button variant="secondary" className="w-full">
+                                        다른 유형 선택
+                                    </Button>
+                                </Link>
+                                <Link href="/">
+                                    <Button variant="ghost" className="w-full">
+                                        홈으로 이동
+                                    </Button>
+                                </Link>
+                            </div>
+                        </Card>
                     </div>
-                </div>
-            </main>
-        </div>
+                </section>
+            )}
+        </main>
     );
 }
