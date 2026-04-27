@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Plus_Jakarta_Sans } from "next/font/google";
-// @ts-expect-error -- Next.js supports global CSS side-effect imports in app/layout.
 import "./globals.css";
 
 const geistSans = Geist({
