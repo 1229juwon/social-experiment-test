@@ -28,8 +28,9 @@ export function AISummary({ result }: AISummaryProps) {
         throw new Error(`API error: ${response.statusText}`);
       }
 
-      const data = await response.json();
-      setSummary(data.summary);
+      const data = (await response.json()) as { analysis?: { summary?: unknown } };
+      const nextSummary = typeof data.analysis?.summary === "string" ? data.analysis.summary.trim() : "";
+      setSummary(nextSummary.length > 0 ? nextSummary : null);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "An error occurred"

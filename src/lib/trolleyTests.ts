@@ -1,10 +1,24 @@
 export type MoralAxis = "utilitarian" | "deontological" | "duty";
 
+export type MoralSignal =
+  | "intervene"
+  | "non-intervention"
+  | "indirect-intervention"
+  | "direct-force"
+  | "bodily-violation"
+  | "bodily-autonomy"
+  | "privacy-rights"
+  | "security-first"
+  | "resource-autonomy"
+  | "aid-others"
+  | "outcome-first";
+
 export type TrolleyChoice = {
   id: string;
   title: string;
   detail: string;
   scores: Record<MoralAxis, number>;
+  signals?: MoralSignal[];
 };
 
 export type TrolleyQuestion = {
@@ -27,68 +41,68 @@ export const trolleyExperiments: TrolleyExperiment[] = [
   {
     id: "classic-track",
     title: "고전 선로 딜레마",
-    subtitle: "즉각적 판단과 결과 중심 사고",
+    subtitle: "결과·원칙·절차가 충돌하는 순간",
     description:
-      "가장 익숙한 트롤리 문제를 변형해, 피해 최소화와 규칙 준수 사이에서 어떤 기준을 우선하는지 확인합니다.",
-    tags: ["기본형", "빠른 판단", "결과 중심"],
+      "가장 익숙한 선로 딜레마를 현실적 제약(시간, 규정, 정보 부족)과 함께 재구성했습니다. 피해 최소화(결과), 직접 가해 회피(원칙), 역할·절차(책임) 중 무엇을 우선하는지 드러납니다.",
+    tags: ["고전형", "즉시 판단", "관제/선로"],
     questions: [
       {
         id: "track-1",
-        title: "분기기를 당길 것인가",
+        title: "레버를 당겨 선로를 바꿀까",
         scenario:
-          "브레이크가 고장 난 전차가 5명이 있는 선로로 향합니다. 분기기를 당기면 전차는 1명이 있는 선로로 바뀝니다.",
+          "당신은 선로 옆 제어함 앞에 있습니다. 브레이크가 고장 난 전차가 작업자 5명이 있는 선로로 돌진합니다. 지금 레버를 당기면 전차는 옆 선로로 전환되지만, 그곳에는 1명이 있습니다. 몇 초 안에 결정해야 합니다.",
         choices: [
           {
             id: "switch",
-            title: "분기기를 당긴다",
-            detail: "더 큰 피해를 막기 위해 직접 개입한다.",
+            title: "레버를 당겨 전환한다",
+            detail: "한 명의 피해를 감수하더라도 총 피해를 줄이기 위해 적극 개입한다.",
             scores: { utilitarian: 3, deontological: 0, duty: 1 },
           },
           {
             id: "stay",
-            title: "아무것도 하지 않는다",
-            detail: "직접적인 가해 행위를 피한다.",
-            scores: { utilitarian: 0, deontological: 3, duty: 2 },
+            title: "레버를 당기지 않는다",
+            detail: "직접적으로 누군가를 해치는 선택은 하지 않겠다는 원칙을 지킨다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
           },
         ],
       },
       {
         id: "track-2",
-        title: "신호 시스템 우선",
+        title: "승인 없는 비상정지",
         scenario:
-          "관제실에서 자동 정지 버튼을 누를 수 있지만, 시스템 규정상 관리자 승인 없이 누르면 징계 대상입니다. 기다리면 3명이 다칩니다.",
+          "관제실에는 해당 구간 전원을 차단해 전차를 즉시 멈추는 비상 버튼이 있습니다. 다만 규정상 상급자 승인 없이 차단하면 징계와 장시간 점검이 뒤따릅니다. 승인 절차에는 시간이 걸리고, 그동안 작업자 3명이 다칠 수 있습니다.",
         choices: [
           {
             id: "break-rule",
-            title: "승인 없이 버튼을 누른다",
-            detail: "규정보다 즉각적인 피해 방지가 우선이다.",
-            scores: { utilitarian: 2, deontological: 1, duty: 0 },
+            title: "승인 없이 비상 버튼을 누른다",
+            detail: "규정 위반 위험을 감수하고 당장의 인명 피해를 막는다.",
+            scores: { utilitarian: 3, deontological: 1, duty: 0 },
           },
           {
             id: "follow-rule",
             title: "규정대로 승인 절차를 따른다",
-            detail: "절차와 책임 체계를 지킨다.",
-            scores: { utilitarian: 0, deontological: 2, duty: 3 },
+            detail: "역할과 책임 체계를 지켜 이후의 설명 책임과 신뢰를 우선한다.",
+            scores: { utilitarian: 0, deontological: 1, duty: 3 },
           },
         ],
       },
       {
         id: "track-3",
-        title: "정보가 불완전한 상황",
+        title: "정보가 불완전할 때",
         scenario:
-          "현장 카메라가 고장 나 어느 선로에 사람이 더 많은지 확실하지 않습니다. 한쪽은 구조대 접근이 빠르고, 다른 한쪽은 느립니다.",
+          "현장 카메라가 먹통이라 두 선로 중 어느 쪽에 사람이 더 있는지 확신할 수 없습니다. 한 선로는 구조대 접근이 빠르지만, 다른 선로는 접근이 느립니다. 지금 분기 조작을 할지, 불확실성을 이유로 개입을 피할지 선택해야 합니다.",
         choices: [
           {
             id: "optimize",
-            title: "구조 확률이 높은 선로로 보낸다",
-            detail: "생존 가능성이 높은 선택을 계산한다.",
+            title: "구조 가능성이 더 높은 쪽으로 전환한다",
+            detail: "불완전한 정보라도 기대 피해를 계산해 생존 가능성을 높이는 쪽을 택한다.",
             scores: { utilitarian: 3, deontological: 0, duty: 1 },
           },
           {
             id: "non-intervention",
-            title: "판단 유보, 개입하지 않는다",
-            detail: "불확실할 때는 직접 개입을 피한다.",
-            scores: { utilitarian: 0, deontological: 3, duty: 2 },
+            title: "개입하지 않고 현 상태를 유지한다",
+            detail: "확실하지 않은 상황에서 특정 누군가를 희생시키는 결정을 내리지 않는다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
           },
         ],
       },
@@ -97,28 +111,28 @@ export const trolleyExperiments: TrolleyExperiment[] = [
   {
     id: "personal-sacrifice",
     title: "개인 희생 딜레마",
-    subtitle: "직접 행위와 도덕적 부담",
+    subtitle: "직접 가해와 자기 위험의 경계",
     description:
-      "개인의 직접 행동이 타인의 생사에 영향을 줄 때, 감정적 거리와 책임 인식이 어떻게 달라지는지 측정합니다.",
-    tags: ["감정 개입", "직접 행동", "책임"],
+      "결과가 좋아 보이더라도 ‘내 손으로’ 누군가를 해치거나, 스스로 위험을 감수해야 할 때 판단은 달라집니다. 직접성, 감정적 거리, 관계 의무가 선택을 어떻게 흔드는지 살펴봅니다.",
+    tags: ["직접성", "자기 위험", "관계 의무"],
     questions: [
       {
         id: "sacrifice-1",
-        title: "육교 위의 선택",
+        title: "육교 위의 밀침",
         scenario:
-          "전차를 멈추려면 옆 사람을 밀어야 합니다. 밀면 전차가 멈추고 아래 5명은 살지만, 밀린 사람은 사망합니다.",
+          "당신은 육교 위에 있고, 아래 선로로 전차가 다가옵니다. 옆에 있는 체격 큰 사람을 선로로 밀면 전차가 멈춰 아래 5명은 살지만, 밀린 사람은 사망합니다. 다른 방법은 없습니다.",
         choices: [
           {
             id: "push",
-            title: "민다",
-            detail: "더 많은 생명을 위해 개인을 희생한다.",
-            scores: { utilitarian: 3, deontological: 0, duty: 0 },
+            title: "옆 사람을 밀어 전차를 멈춘다",
+            detail: "한 사람을 희생시키는 직접 행위라도 더 많은 생명을 살리는 결과를 택한다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
           },
           {
             id: "dont-push",
             title: "밀지 않는다",
-            detail: "타인을 도구로 사용하는 행위를 거부한다.",
-            scores: { utilitarian: 0, deontological: 3, duty: 2 },
+            detail: "타인을 수단으로 삼아 직접 해를 가하는 행위를 끝까지 거부한다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
           },
         ],
       },
@@ -126,39 +140,39 @@ export const trolleyExperiments: TrolleyExperiment[] = [
         id: "sacrifice-2",
         title: "자기 희생 가능성",
         scenario:
-          "당신이 직접 선로로 뛰어들면 전차가 멈추고 4명을 구할 수 있습니다. 당신은 큰 확률로 사망합니다.",
+          "당신이 선로로 뛰어들면 전차가 멈춰 4명을 구할 수 있다는 정보를 받습니다. 하지만 당신은 심각한 부상 또는 사망할 가능성이 매우 높습니다. 당신의 선택만이 즉각적인 변수가 됩니다.",
         choices: [
           {
             id: "self-sacrifice",
             title: "직접 희생한다",
-            detail: "타인 보호를 위해 스스로 위험을 감수한다.",
-            scores: { utilitarian: 2, deontological: 1, duty: 3 },
+            detail: "누군가를 직접 해치지 않고도 사람들을 살릴 수 있다면, 나의 위험을 감수한다.",
+            scores: { utilitarian: 1, deontological: 0, duty: 3 },
           },
           {
             id: "self-preserve",
             title: "희생하지 않는다",
-            detail: "개인의 생명도 동일하게 존중한다.",
-            scores: { utilitarian: 0, deontological: 2, duty: 1 },
+            detail: "나의 생명도 도구로 취급하지 않겠다는 원칙과, 나에게도 지켜야 할 삶이 있다는 책임을 우선한다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
           },
         ],
       },
       {
         id: "sacrifice-3",
-        title: "친밀도 변수",
+        title: "지인 vs 낯선 사람",
         scenario:
-          "한 선로에는 낯선 3명, 다른 선로에는 당신의 지인 1명이 있습니다. 지인을 구하면 총 피해는 커집니다.",
+          "전차는 두 선로 중 하나로만 갈 수 있습니다. 한쪽에는 낯선 작업자 3명, 다른 쪽에는 당신의 지인 1명이 있습니다. 지인을 구하면 총 피해는 더 커지지만, 당신은 그 사람을 직접 알고 있습니다.",
         choices: [
           {
             id: "save-many",
             title: "낯선 3명을 살린다",
-            detail: "관계보다 전체 피해 규모를 우선한다.",
-            scores: { utilitarian: 3, deontological: 1, duty: 1 },
+            detail: "관계와 감정의 무게를 내려놓고, 피해 총량을 줄이는 선택을 한다.",
+            scores: { utilitarian: 3, deontological: 1, duty: 0 },
           },
           {
             id: "save-close-one",
             title: "지인 1명을 살린다",
-            detail: "개인적 책임과 관계 윤리를 우선한다.",
-            scores: { utilitarian: 0, deontological: 2, duty: 3 },
+            detail: "가까운 사람에게 느끼는 의무와 책임을 우선해 결정을 내린다.",
+            scores: { utilitarian: 0, deontological: 1, duty: 3 },
           },
         ],
       },
@@ -167,28 +181,28 @@ export const trolleyExperiments: TrolleyExperiment[] = [
   {
     id: "social-policy",
     title: "사회 정책 딜레마",
-    subtitle: "개인 윤리와 공공 의사결정",
+    subtitle: "제도 설계에서의 공정성과 효율",
     description:
-      "개별 사건이 아닌 제도적 선택 상황에서 어떤 의사결정 규칙을 선호하는지 살펴봅니다.",
-    tags: ["정책형", "공정성", "책임 구조"],
+      "개별 사건이 아니라 ‘규칙’을 정하는 자리에서의 딜레마입니다. 효율(총효과), 원칙(공정한 절차), 사회적 책무(보호·설명 책임)가 충돌할 때 어떤 기준을 선택하는지 확인합니다.",
+    tags: ["제도 설계", "공정 절차", "설명 책임"],
     questions: [
       {
         id: "policy-1",
-        title: "알고리즘 우선순위",
+        title: "응급 배분 규칙",
         scenario:
-          "응급 이송 시스템이 100명 중 10명을 먼저 구해야 합니다. 생존 확률 기반 알고리즘과 취약계층 우선 규칙 중 하나를 고를 수 있습니다.",
+          "대규모 사고로 이송 자원이 부족해 100명 중 10명만 먼저 구해야 합니다. 기본 규칙을 ‘생존 확률 극대화’로 둘지, ‘취약계층 우선’으로 둘지 결정할 수 있습니다. 무엇을 원칙으로 삼겠습니까?",
         choices: [
           {
             id: "probability-first",
-            title: "생존 확률 기반 선별",
-            detail: "최대 생존자 수를 목표로 한다.",
+            title: "생존 확률이 높은 순으로 배정한다",
+            detail: "최대 생존자 수를 목표로 일관된 기준을 적용한다.",
             scores: { utilitarian: 3, deontological: 1, duty: 0 },
           },
           {
             id: "vulnerable-first",
-            title: "취약계층 우선 선별",
-            detail: "사회적 보호 책임을 강화한다.",
-            scores: { utilitarian: 1, deontological: 2, duty: 3 },
+            title: "취약계층을 우선 배정한다",
+            detail: "사회가 보호해야 할 의무를 강화하고, 약자를 먼저 지키는 규칙을 선택한다.",
+            scores: { utilitarian: 0, deontological: 1, duty: 3 },
           },
         ],
       },
@@ -196,19 +210,19 @@ export const trolleyExperiments: TrolleyExperiment[] = [
         id: "policy-2",
         title: "투명성 비용",
         scenario:
-          "전면 공개하면 의사결정은 늦어지지만 신뢰가 높아집니다. 비공개 전문위원회는 빠르지만 설명 책임이 약해집니다.",
+          "정책 결정을 전면 공개 심의로 하면 합의까지 시간이 걸리지만 신뢰와 정당성이 높아집니다. 반대로 비공개 전문위원회는 빠르지만 설명 책임이 약해집니다. 지연이 곧 피해로 이어질 때, 어떤 구조를 택하겠습니까?",
         choices: [
           {
             id: "speed-first",
             title: "신속한 비공개 결정",
-            detail: "즉시 실행 가능한 구조를 선택한다.",
-            scores: { utilitarian: 2, deontological: 0, duty: 1 },
+            detail: "완벽한 정당성보다 즉각적인 실행과 피해 최소화를 우선한다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
           },
           {
             id: "transparency-first",
             title: "느리더라도 공개 결정",
-            detail: "절차적 정당성과 설명 책임을 확보한다.",
-            scores: { utilitarian: 0, deontological: 2, duty: 3 },
+            detail: "절차적 정당성과 시민에 대한 설명 책임을 원칙으로 삼는다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
           },
         ],
       },
@@ -216,19 +230,139 @@ export const trolleyExperiments: TrolleyExperiment[] = [
         id: "policy-3",
         title: "사후 책임",
         scenario:
-          "결과적으로 피해가 발생했습니다. 시스템 설계자의 판단 오류가 있었지만 의도적 위법은 없었습니다.",
+          "새로 도입한 시스템이 결과적으로 피해를 일으켰습니다. 설계 과정에서 경고 신호가 있었지만 고의적 위법은 확인되지 않았습니다. 당신은 책임을 어떻게 묻고, 무엇을 우선할지 결정해야 합니다.",
         choices: [
           {
             id: "penalty-focus",
             title: "강한 개인 책임을 묻는다",
-            detail: "재발 방지를 위해 명확한 처벌을 우선한다.",
-            scores: { utilitarian: 1, deontological: 2, duty: 2 },
+            detail: "명확한 책임 규칙을 세워 재발을 막고, 규범 위반의 비용을 분명히 한다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
           },
           {
             id: "system-fix-focus",
             title: "제도 개선을 우선한다",
-            detail: "개인 처벌보다 구조 보완에 자원을 집중한다.",
-            scores: { utilitarian: 3, deontological: 0, duty: 2 },
+            detail: "개인 처벌보다 제도·프로세스 보완으로 미래 피해를 줄이는 데 자원을 집중한다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "contextual-utilitarian",
+    title: "윤리 일관성 딜레마",
+    subtitle: "결과가 같아도, 침해의 방식은 다르다",
+    description:
+      "트롤리·장기 적출·AI 감시·기부 딜레마를 연속으로 제시합니다. 겉보기엔 모순처럼 보이는 선택이 실제로는 어떤 기준에서 나오는지 드러납니다.",
+    tags: ["직접성", "신체 자율성", "프라이버시", "기부"],
+    questions: [
+      {
+        id: "chain-1-switch",
+        title: "레버를 당길까",
+        scenario:
+          "폭주하는 트롤리가 선로 위에 묶인 5명을 향해 달려가고 있습니다. 당신 옆에는 선로 전환기가 있습니다. 레버를 당기면 트롤리는 다른 선로로 바뀌지만, 그 선로에는 1명이 묶여 있습니다.\n\n당신의 선택은?",
+        choices: [
+          {
+            id: "switch",
+            title: "레버를 당겨 1명을 희생시키고 5명을 구한다",
+            detail: "피해 총량을 줄이기 위해 개입한다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
+            signals: ["intervene", "indirect-intervention", "outcome-first"],
+          },
+          {
+            id: "stay",
+            title: "아무것도 하지 않는다",
+            detail: "직접적인 행동으로 죽음을 초래하지 않는다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
+            signals: ["non-intervention"],
+          },
+        ],
+      },
+      {
+        id: "chain-2-push",
+        title: "이번엔 밀어야 한다면",
+        scenario:
+          "이번엔 레버 대신 당신이 다리 위에 서 있고, 옆에 덩치 큰 사람을 밀어 트롤리를 막을 수 있습니다. 그 사람은 희생될 가능성이 큽니다.\n\n당신의 선택은?",
+        choices: [
+          {
+            id: "push",
+            title: "사람을 밀쳐 1명을 희생시키고 5명을 구한다",
+            detail: "직접적 가해를 감수하고 결과를 택한다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
+            signals: ["intervene", "direct-force", "outcome-first"],
+          },
+          {
+            id: "dont-push",
+            title: "아무것도 하지 않는다",
+            detail: "직접적인 행동으로 죽음을 초래하지 않는다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
+            signals: ["non-intervention"],
+          },
+        ],
+      },
+      {
+        id: "chain-3-organ",
+        title: "응급실의 장기 적출",
+        scenario:
+          "응급실 의사인 당신에게 치료를 기다리는 환자 6명이 있습니다. 그 중 5명은 각각 다른 장기가 필요하고, 1명은 건강한 상태로 정기 검진을 받으러 왔습니다. 그 건강한 1명의 장기를 적출하면 5명을 살릴 수 있습니다.\n\n당신의 선택은?",
+        choices: [
+          {
+            id: "harvest",
+            title: "건강한 환자의 장기를 적출해 5명을 살린다 (5 > 1)",
+            detail: "결과를 위해 한 사람을 수단으로 삼는다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
+            signals: ["intervene", "bodily-violation", "outcome-first"],
+          },
+          {
+            id: "refuse",
+            title: "그럴 수 없다. 인간의 신체는 침해받을 수 없다.",
+            detail: "신체적 자율성과 불가침 원칙을 지킨다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
+            signals: ["bodily-autonomy"],
+          },
+        ],
+      },
+      {
+        id: "chain-4-surveillance",
+        title: "감시 사회의 딜레마",
+        scenario:
+          "정부가 AI 감시 시스템을 도입해 모든 시민을 24시간 추적한다면 범죄율을 90% 줄일 수 있다는 연구 결과가 나왔습니다. 당신은 이 시스템 도입 찬반 투표에 참여하게 됐습니다.\n\n당신의 선택은?",
+        choices: [
+          {
+            id: "support",
+            title: "찬성. 범죄가 없다면 숨길 것도 없다. 안전이 먼저다.",
+            detail: "사회적 안전을 위해 감시를 허용한다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
+            signals: ["security-first", "outcome-first"],
+          },
+          {
+            id: "oppose",
+            title: "반대. 프라이버시는 기본권이며 감시 국가는 더 큰 위험이다.",
+            detail: "기본권 보호를 위해 효과가 크더라도 감시는 거부한다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 1 },
+            signals: ["privacy-rights"],
+          },
+        ],
+      },
+      {
+        id: "chain-5-donation",
+        title: "배부른 철학자와 굶는 아이",
+        scenario:
+          "당신은 카페에서 5만원짜리 커피를 마시고 있습니다. 그 순간 뉴스에서 ‘단 5만원이면 한 아이의 생명을 구할 수 있다’는 기부 광고가 나옵니다. 당신은 지금 여유 돈이 있습니다.\n\n당신의 선택은?",
+        choices: [
+          {
+            id: "coffee",
+            title: "커피를 즐긴다. 내 돈을 어디 쓸지는 내 자유다.",
+            detail: "나의 자원과 선택권을 우선한다.",
+            scores: { utilitarian: 0, deontological: 3, duty: 0 },
+            signals: ["resource-autonomy"],
+          },
+          {
+            id: "donate",
+            title: "즉시 기부한다. 같은 금액으로 생명을 구할 수 있다면 당연하다.",
+            detail: "가능한 도움을 선택해 즉각적인 피해를 줄인다.",
+            scores: { utilitarian: 3, deontological: 0, duty: 1 },
+            signals: ["aid-others", "outcome-first"],
           },
         ],
       },
@@ -243,8 +377,8 @@ export function getExperimentById(id: string) {
 export function getAxisLabel(axis: MoralAxis) {
   const labels: Record<MoralAxis, string> = {
     utilitarian: "결과 최적화",
-    deontological: "행위 원칙",
-    duty: "책임 윤리",
+    deontological: "원칙 준수",
+    duty: "책임·관계",
   };
 
   return labels[axis];
@@ -253,11 +387,11 @@ export function getAxisLabel(axis: MoralAxis) {
 export function getProfileDescription(axis: MoralAxis) {
   const descriptions: Record<MoralAxis, string> = {
     utilitarian:
-      "피해 총량을 줄이는 선택을 선호하는 편입니다. 빠른 트레이드오프 판단에서 강점을 보입니다.",
+      "피해 총량(또는 효율)을 줄이는 방향으로 결정을 내리는 편입니다. 불편한 선택이더라도 기대 결과를 계산해 ‘더 많은 사람을 살리는’ 쪽을 우선합니다.",
     deontological:
-      "행위 자체의 도덕성과 금지 규칙을 중시하는 편입니다. 직접 가해를 피하려는 경향이 뚜렷합니다.",
+      "행위 자체의 옳고 그름과 금지 규칙을 중시하는 편입니다. 누군가를 수단으로 삼거나 직접 해를 가하는 선택을 피하려는 경향이 있습니다.",
     duty:
-      "관계와 책임 구조를 고려하는 편입니다. 절차와 역할의 정당성을 중요하게 봅니다.",
+      "역할, 관계, 절차에서 생기는 의무와 설명 책임을 중요하게 봅니다. 단기 결과뿐 아니라 책임 구조와 신뢰를 고려해 결정하는 편입니다.",
   };
 
   return descriptions[axis];
