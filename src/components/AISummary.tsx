@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "./ui/Button";
 import { Card, CardDescription, CardTitle } from "./ui/Card";
 import type { TestResult } from "@/lib/ai/summarize";
+import { postJson } from "@/lib/http";
 
 type AISummaryProps = {
   result: TestResult;
@@ -18,17 +19,7 @@ export function AISummary({ result }: AISummaryProps) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/summarize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ result }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`API error: ${response.statusText}`);
-      }
-
-      const data = (await response.json()) as { analysis?: { summary?: unknown } };
+      const data = await postJson<{ analysis?: { summary?: unknown } }>("/api/summarize", { result });
       const nextSummary = typeof data.analysis?.summary === "string" ? data.analysis.summary.trim() : "";
       setSummary(nextSummary.length > 0 ? nextSummary : null);
     } catch (err) {

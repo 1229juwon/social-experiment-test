@@ -1,6 +1,11 @@
-import { OpenRouter } from "@openrouter/sdk";
-import type { MoralAxis, MoralSignal } from "@/lib/trolleyTests";
-import { getAxisLabel, getProfileDescription } from "@/lib/trolleyTests";
+import { createOpenRouterClient, OPENROUTER_MODEL } from "./openRouter";
+import {
+  getAxisLabel,
+  getProfileDescription,
+  isMoralAxis,
+  type MoralAxis,
+  type MoralSignal,
+} from "@/lib/moralAxis";
 
 export interface TestSelection {
   questionId: string;
@@ -46,10 +51,6 @@ export interface AIAnalysis {
   }>;
   decisionStyle: string;
   recommendation: string;
-}
-
-function isMoralAxis(value: unknown): value is MoralAxis {
-  return value === "utilitarian" || value === "deontological" || value === "duty";
 }
 
 function extractJsonPayload(content: string): string {
@@ -99,17 +100,7 @@ function buildFallbackAnalysis(result: TestResult): AIAnalysis {
 }
 
 export async function generateAISummary(result: TestResult): Promise<AIAnalysis> {
-  const apiKey = process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("OpenRouter API key not configured");
-  }
-
-  const openRouter = new OpenRouter({
-    httpReferer: "https://social-experiment-test.vercel.app",
-    appTitle: "TrolleyTests",
-    apiKey: apiKey,
-  });
+  const openRouter = createOpenRouterClient();
 
   const selectionLines = result.selections?.length
     ? result.selections
@@ -178,7 +169,7 @@ ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.perc
           content: prompt,
         },
       ],
-      model: "openrouter/free",
+      model: OPENROUTER_MODEL,
       temperature: 0.4,
     },
   });
