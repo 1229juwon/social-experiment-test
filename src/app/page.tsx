@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
+import { CommunityResultsCard } from "./_components/CommunityResultsCard";
 
 export default function Home() {
   return (
@@ -31,7 +32,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/**
         <Card>
           <CardTitle>Color</CardTitle>
@@ -81,9 +82,7 @@ export default function Home() {
             <span className="h-8 w-8 rounded-full bg-gray-500" />
           </div>
         </Card>
-        <Card>
-          <CardTitle/>
-        </Card>
+        <CommunityResultsCard />
       </section>
     </main>
   );
