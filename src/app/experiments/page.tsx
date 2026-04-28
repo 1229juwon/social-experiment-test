@@ -11,7 +11,7 @@ export default function ExperimentsHomePage() {
         <Badge tone="blue">Trolley Dilemma Lab</Badge>
         <h1 className="title-xl mt-3 text-foreground">실험 유형을 선택하세요</h1>
         <p className="body-md mt-2 max-w-2xl">
-          각 테스트는 3문항으로 구성되어 있고, 선택 패턴을 기준으로 당신의
+          각 테스트는 3~5문항으로 구성되어 있고, 선택 패턴을 기준으로 당신의
           도덕 판단 성향을 요약해줍니다.
         </p>
       </section>
