@@ -1,4 +1,5 @@
-import type { MoralAxis } from "@/lib/trolleyTests";
+import { isMoralAxis, type MoralAxis } from "@/lib/moralAxis";
+import { sql } from "@/lib/db";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -29,12 +30,6 @@ type CommunityResultsResponse =
       error: string;
     };
 
-type SqlTag = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown[]>;
-
-function isMoralAxis(value: unknown): value is MoralAxis {
-  return value === "utilitarian" || value === "deontological" || value === "duty";
-}
-
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object") return null;
   return value as Record<string, unknown>;
@@ -60,7 +55,6 @@ function parseLimit(url: string) {
 }
 
 async function hasColumn(
-  sql: SqlTag,
   schema: string,
   table: string,
   column: string,
@@ -81,8 +75,6 @@ export async function GET(request: Request) {
   const limit = parseLimit(request.url);
 
   try {
-    const db = (await import("@/lib/db")) as { sql: SqlTag };
-    const { sql } = db;
 
     const axisRows = await sql`
       SELECT top_axis, COUNT(*)::int AS count
@@ -103,7 +95,7 @@ export async function GET(request: Request) {
 
     const total = axisCounts.reduce((sum, item) => sum + item.count, 0);
 
-    const createdAtExists = await hasColumn(sql, "neondb", "test_results", "created_at");
+    const createdAtExists = await hasColumn("neondb", "test_results", "created_at");
 
     const recentRows = createdAtExists
       ? await sql`

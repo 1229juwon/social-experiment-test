@@ -1,24 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TrolleyTests (Social Experiment Test)
 
-## Getting Started
+AI를 활용한 트롤리 딜레마 실험 플랫폼입니다.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20+
+
+## Setup
+
+1. Install dependencies
+
+```bash
+npm install
+```
+
+2. Create `.env.local`
+
+```bash
+# PostgreSQL (Neon) connection string
+DATABASE_URL=postgres://...
+
+# OpenRouter API key (server-only recommended)
+OPENROUTER_API_KEY=...
+
+# (Legacy) still supported, but not recommended
+# NEXT_PUBLIC_OPENROUTER_API_KEY=...
+```
+
+3. Run dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting Started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open http://localhost:3000 with your browser.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You can start editing the page by modifying `src/app/page.tsx`.
+
+## Scripts
+
+```bash
+npm run dev
+npm run lint
+npm run build
+npm run start
+```
+
+## API
+
+- `POST /api/summarize` — 트롤리 실험 결과 AI 요약 + DB 저장
+- `POST /api/trolley-sub/summarize` — trolleyTest_sub 기반 AI 분석
+- `GET /api/results?limit=5` — 커뮤니티 결과 요약
 
 ## Learn More
 

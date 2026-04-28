@@ -1,4 +1,4 @@
-import { OpenRouter } from "@openrouter/sdk";
+import { createOpenRouterClient, OPENROUTER_MODEL } from "./openRouter";
 import {
   buildTrolleySubPrompt,
   computeTrolleySubResult,
@@ -18,17 +18,7 @@ function extractTextContent(content: unknown): string {
 export async function generateTrolleySubSummary(
   answers: TrolleySubAnswerMap,
 ): Promise<TrolleySubAIResponse> {
-  const apiKey = process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("OpenRouter API key not configured");
-  }
-
-  const openRouter = new OpenRouter({
-    httpReferer: "https://social-experiment-test.vercel.app",
-    appTitle: "TrolleyTests",
-    apiKey,
-  });
+  const openRouter = createOpenRouterClient();
 
   const result = computeTrolleySubResult(answers);
   const { systemPrompt, userPrompt } = buildTrolleySubPrompt(result);
@@ -45,7 +35,7 @@ export async function generateTrolleySubSummary(
           content: userPrompt,
         },
       ],
-      model: "openrouter/free",
+      model: OPENROUTER_MODEL,
       temperature: 0.4,
     },
   });

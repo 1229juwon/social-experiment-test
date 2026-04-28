@@ -1,5 +1,3 @@
-'use client';
-
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";

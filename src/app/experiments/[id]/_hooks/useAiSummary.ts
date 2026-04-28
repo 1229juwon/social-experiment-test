@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { postJson } from "@/lib/http";
+import { useRequestKeyedAsync } from "@/lib/hooks/useRequestKeyedAsync";
 import type { AIAnalysis, TestResult } from "@/lib/ai/summarize";
 
 type UseAiSummaryOptions = {
@@ -8,74 +9,34 @@ type UseAiSummaryOptions = {
 };
 
 export function useAiSummary({ enabled, requestKey, result }: UseAiSummaryOptions) {
-  const [summary, setSummary] = useState<string | null>(null);
-  const [analysis, setAnalysis] = useState<AIAnalysis | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const effectiveKey = enabled && requestKey && result ? requestKey : null;
 
-  const lastRequestKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!enabled || !result || !requestKey) {
-      setSummary(null);
-      setAnalysis(null);
-      setError(null);
-      setLoading(false);
-      lastRequestKeyRef.current = null;
-      return;
-    }
-
-    if (lastRequestKeyRef.current === requestKey) {
-      return;
-    }
-
-    lastRequestKeyRef.current = requestKey;
-
-    let cancelled = false;
-
-    const run = async () => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const response = await fetch("/api/summarize", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ result }),
-        });
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.statusText}`);
-        }
-
-        const data = (await response.json()) as { analysis?: AIAnalysis };
-        const nextAnalysis = (data.analysis ?? null) as AIAnalysis | null;
-        const summaryText = typeof nextAnalysis?.summary === "string" ? nextAnalysis.summary.trim() : "";
-
-        if (!cancelled) {
-          setAnalysis(nextAnalysis);
-          setSummary(summaryText.length > 0 ? summaryText : null);
-        }
-      } catch (caught) {
-        if (!cancelled) {
-          setError(caught instanceof Error ? caught.message : "AI 요약 생성에 실패했습니다.");
-          setSummary(null);
-          setAnalysis(null);
-          lastRequestKeyRef.current = null;
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+  const { data, loading, error } = useRequestKeyedAsync<{
+    summary: string | null;
+    analysis: AIAnalysis | null;
+  }>({
+    enabled,
+    requestKey: effectiveKey,
+    initialData: {
+      summary: null,
+      analysis: null,
+    },
+    run: async () => {
+      if (!result) {
+        return { summary: null, analysis: null };
       }
-    };
 
-    void run();
+      const response = await postJson<{ analysis?: AIAnalysis }>("/api/summarize", { result });
+      const nextAnalysis = (response.analysis ?? null) as AIAnalysis | null;
+      const summaryText = typeof nextAnalysis?.summary === "string" ? nextAnalysis.summary.trim() : "";
 
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, requestKey, result]);
+      return {
+        analysis: nextAnalysis,
+        summary: summaryText.length > 0 ? summaryText : null,
+      };
+    },
+    fallbackErrorMessage: "AI 요약 생성에 실패했습니다.",
+  });
 
-  return { summary, analysis, loading, error };
+  return { ...data, loading, error };
 }

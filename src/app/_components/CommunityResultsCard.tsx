@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { getAxisLabel, type MoralAxis } from "@/lib/trolleyTests";
+import { fetchJson } from "@/lib/http";
+import { getAxisLabel, type MoralAxis } from "@/lib/moralAxis";
 
 type AxisCount = {
   axis: MoralAxis;
@@ -48,14 +49,9 @@ export function CommunityResultsCard() {
     const load = async () => {
       try {
         setLoading(true);
-        const response = await fetch("/api/results?limit=5", {
+        const json = await fetchJson<CommunityResultsResponse>("/api/results?limit=5", {
           method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
         });
-
-        const json = (await response.json()) as CommunityResultsResponse;
         if (!active) return;
         setData(json);
       } catch (error) {

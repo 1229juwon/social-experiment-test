@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import { generateAISummary, type TestResult } from "@/lib/ai/summarize";
 import { sql } from "@/lib/db";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 async function saveTestResult(result: TestResult, analysis: unknown) {
   const id = randomUUID();
 
@@ -28,7 +31,14 @@ async function saveTestResult(result: TestResult, analysis: unknown) {
 
 export async function POST(request: Request) {
   try {
-    const { result } = await request.json() as { result: TestResult };
+    let body: unknown;
+    try {
+      body = (await request.json()) as unknown;
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const result = (body as { result?: TestResult } | null)?.result;
 
     if (!result) {
       return Response.json(
