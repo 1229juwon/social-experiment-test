@@ -41,6 +41,26 @@ export default function ExperimentsHomePage() {
             </Link>
           </Card>
         ))}
+
+        <Card className="flex h-full flex-col">
+          <div className="mb-3 flex flex-wrap gap-2">
+            <Badge tone="gray">5성향</Badge>
+            <Badge tone="gray">dataset</Badge>
+          </div>
+          <CardTitle>trolleyTest_sub 기반 테스트</CardTitle>
+          <p className="mt-1 text-sm font-medium text-primary-strong">
+            공리주의 · 의무론 · 덕 윤리 · 돌봄 윤리 · 사회계약론
+          </p>
+          <CardDescription className="flex-1">
+            trolleyTest_sub.json 시나리오/선택지를 그대로 사용하고, ai_prompt_template로 AI 분석 결과를 생성합니다.
+          </CardDescription>
+
+          <Link href="/trolley-sub" className="mt-5">
+            <Button className="w-full" size="lg">
+              이 테스트 시작
+            </Button>
+          </Link>
+        </Card>
       </section>
     </main>
   );
