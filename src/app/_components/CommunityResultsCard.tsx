@@ -112,7 +112,7 @@ export function CommunityResultsCard() {
   const errorMessage = !loading && data && !data.ok ? data.error : null;
 
   return (
-    <Card className="flex flex-col">
+    <Card className="flex flex-col sm:row-span-2 lg:row-span-2">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <Badge tone="blue">Community</Badge>
@@ -137,7 +137,7 @@ export function CommunityResultsCard() {
 
       {normalized.recent.length > 0 && (
         <div className="mt-4 grid gap-2">
-          {normalized.recent.slice(0, 3).map((item) => (
+          {normalized.recent.slice(0, 1).map((item) => (
             <div
               key={item.id}
               className="flex items-center justify-between gap-3 rounded-[16px] border border-line bg-surface p-3"
