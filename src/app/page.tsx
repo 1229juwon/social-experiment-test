@@ -74,14 +74,25 @@ export default function Home() {
           <CardDescription>
             각 테스트는 AI 분석을 통해 당신의 도덕적 판단 성향을 요약해줍니다.
           </CardDescription>
-          <div className="mt-4 flex gap-2">
-            <span className="h-8 w-8 rounded-full bg-green-500" />
-            <span className="h-8 w-8 rounded-full bg-amber-500" />
-            <span className="h-8 w-8 rounded-full bg-gray-500" />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Badge tone="green">고전 선로형</Badge>
+            <Badge tone="amber">개인 희생형</Badge>
+            <Badge tone="gray">사회 정책형</Badge>
           </div>
         </Card>
         <CommunityResultsCard />
-      </section>
+        <Card className="sm:col-span-2 lg:col-span-2">
+          <CardTitle>사라진 개발자의 로그</CardTitle>
+          <CardDescription>
+            한 개발자가 갑자기 사라졌고, 그의 웹사이트에는 이상한 흔적만 남아 있다. 웹사이트 내부에 숨겨진 단서를 찾아서 마지막 메시지를 복원해보자.
+          </CardDescription>
+          <div className="mt-4">
+            <Link href="/escape-room">
+              <Button variant="secondary">복원하러가기</Button>
+            </Link>
+          </div>
+        </Card>
+      </section>  
     </main>
   );
 }
