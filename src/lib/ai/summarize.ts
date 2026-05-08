@@ -35,20 +35,22 @@ export interface AICoreDiscovery {
   headline: string;
   summary: string;
   keyFindings: string[];
+  consistencyNote: string;
   tension: string;
   philosopher: string;
   reflectionQuestion: string;
 }
 
+export interface AIAxisInsight {
+  axis: MoralAxis;
+  percent: number;           // 0~100, 전체 합산 100
+  interpretation: string;
+}
+
 export interface AIAnalysis {
   coreDiscovery: AICoreDiscovery;
-  summary: string;
-  detailed: string[];
-  axisInsights: Array<{
-    axis: MoralAxis;
-    percent: number;
-    interpretation: string;
-  }>;
+  detailed: string[];        // 2~4개, 선택 기록 기반
+  axisInsights: AIAxisInsight[]; // percent > 0인 축만 포함
   decisionStyle: string;
   recommendation: string;
 }
@@ -80,11 +82,11 @@ function buildFallbackAnalysis(result: TestResult): AIAnalysis {
         `${getAxisLabel(result.topAxis)} 기준이 가장 높게 나타났습니다.`,
         "선택 기록을 바탕으로 AI가 핵심 발견을 구성합니다.",
       ],
+      consistencyNote: "선택 기록을 바탕으로 AI가 일관성을 분석합니다.",
       tension: "",
       philosopher: "",
       reflectionQuestion: "",
     },
-    summary: getProfileDescription(result.topAxis),
     detailed: [
       `${getAxisLabel(result.topAxis)} 성향이 가장 높게 나타났습니다.`,
       "상황별 딜레마에서 선택 기준이 일관적으로 드러났습니다.",
@@ -210,6 +212,10 @@ ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.perc
             .map((item) => item.trim())
             .slice(0, 4)
         : fallback.coreDiscovery.keyFindings,
+      consistencyNote:
+        typeof rawCore?.consistencyNote === "string" && rawCore.consistencyNote.trim().length > 0
+          ? rawCore.consistencyNote.trim()
+          : fallback.coreDiscovery.consistencyNote,
       tension: typeof rawCore?.tension === "string" ? rawCore.tension.trim() : "",
       philosopher: typeof rawCore?.philosopher === "string" ? rawCore.philosopher.trim() : "",
       reflectionQuestion:
@@ -241,9 +247,6 @@ ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.perc
 
     return {
       coreDiscovery,
-      summary: typeof payload.summary === "string" && payload.summary.trim().length > 0
-        ? payload.summary.trim()
-        : getProfileDescription(result.topAxis),
       detailed: Array.isArray(payload.detailed)
         ? payload.detailed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 4)
         : [],
@@ -265,7 +268,6 @@ ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.perc
         ...fallback.coreDiscovery,
         summary: trimmed.length > 0 ? trimmed : fallback.coreDiscovery.summary,
       },
-      summary: trimmed.length > 0 ? trimmed : fallback.summary,
     };
   }
 }
