@@ -46,6 +46,14 @@ export function Topbar({ className }: TopbarProps) {
               탈출
             </Link>
           </li>
+          <li>
+            <Link
+              href="/situation-deduction"
+              className="text-[0.95rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              상황 추리게임
+            </Link>
+          </li>
         </ul>
       </nav>
     </header>
