@@ -19,7 +19,6 @@ import { buildNarrativeProfile } from "../_lib/narrative";
 type ResultsSectionProps = {
   experiment: Experiment;
   result: ExperimentResult;
-  aiSummary: string | null;
   aiAnalysis: AIAnalysis | null;
   aiLoading: boolean;
   aiError: string | null;
@@ -123,7 +122,6 @@ function AnswerBreakdown({ answers }: { answers: SelectedAnswer[] }) {
 export function ResultsSection({
   experiment,
   result,
-  aiSummary,
   aiAnalysis,
   aiLoading,
   aiError,
@@ -322,7 +320,7 @@ export function ResultsSection({
         <CardDescription className="mt-2 text-[0.96rem] leading-7 text-foreground">
           {aiLoading
             ? "AI가 결과 요약을 정리하고 있어요..."
-            : aiSummary ?? getProfileDescription(result.topAxis)}
+            : getProfileDescription(result.topAxis)}
         </CardDescription>
 
         {isAiReady ? (

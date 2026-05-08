@@ -67,7 +67,6 @@ export default function ExperimentPage() {
   }, [experiment, resultSignature]);
 
   const {
-    summary: aiSummary,
     analysis: aiAnalysis,
     loading: aiLoading,
     error: aiError,
@@ -143,7 +142,6 @@ export default function ExperimentPage() {
         <ResultsSection
           experiment={experiment}
           result={result}
-          aiSummary={aiSummary}
           aiAnalysis={aiAnalysis}
           aiLoading={aiLoading}
           aiError={aiError}
