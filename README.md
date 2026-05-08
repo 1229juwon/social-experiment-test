@@ -51,7 +51,6 @@ npm run start
 ## API
 
 - `POST /api/summarize` — 트롤리 실험 결과 AI 요약 + DB 저장
-- `POST /api/trolley-sub/summarize` — trolleyTest_sub 기반 AI 분석
 - `GET /api/results?limit=5` — 커뮤니티 결과 요약
 
 ## Learn More
