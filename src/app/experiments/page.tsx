@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { trolleyExperiments } from "@/lib/trolleyTests";
+import { experiments } from "@/lib/tests";
 
 export default function ExperimentsHomePage() {
   return (
@@ -17,7 +17,7 @@ export default function ExperimentsHomePage() {
       </section>
 
       <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        {trolleyExperiments.map((experiment) => (
+        {experiments.map((experiment) => (
           <Card key={experiment.id} className="flex h-full flex-col">
             <div className="mb-3 flex flex-wrap gap-2">
               {experiment.tags.map((tag) => (

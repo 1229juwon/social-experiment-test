@@ -8,7 +8,7 @@ import {
   getAxisLabel,
   getProfileDescription,
   type TrolleyExperiment,
-} from "@/lib/trolleyTests";
+} from "@/lib/tests";
 import {
   countDominantAxisSelections,
   type ExperimentResult,

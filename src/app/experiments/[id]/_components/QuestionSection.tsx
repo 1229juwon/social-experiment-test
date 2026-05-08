@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import type { TrolleyQuestion } from "@/lib/trolleyTests";
+import type { TrolleyQuestion } from "@/lib/tests";
 
 type QuestionSectionProps = {
   question: TrolleyQuestion;

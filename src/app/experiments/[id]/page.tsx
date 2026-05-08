@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
 import type { TestResult } from "@/lib/ai/summarize";
-import { getExperimentById } from "@/lib/trolleyTests";
+import { getExperimentById } from "@/lib/tests";
 import { ExperimentHeader } from "./_components/ExperimentHeader";
 import { QuestionSection } from "./_components/QuestionSection";
 import { ResultsSection } from "./_components/ResultsSection";

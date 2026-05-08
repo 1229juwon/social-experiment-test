@@ -1,4 +1,4 @@
-import type { MoralAxis, MoralSignal, TrolleyExperiment } from "@/lib/trolleyTests";
+import type { MoralAxis, MoralSignal, TrolleyExperiment } from "@/lib/tests";
 
 export type AnswerMap = Record<string, string>;
 
