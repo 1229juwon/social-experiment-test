@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Plus_Jakarta_Sans } from "next/font/google";
+import { Topbar } from "@/components/ui/Topbar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,6 +17,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Social Experiment",
   description: "Toss-inspired UI baseline",
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({
@@ -28,6 +32,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${plusJakartaSans.variable} antialiased`}
       >
+        <Topbar />
         {children}
       </body>
     </html>
