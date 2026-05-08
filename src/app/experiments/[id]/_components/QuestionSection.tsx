@@ -45,7 +45,7 @@ export function QuestionSection({
                   "rounded-[16px] border p-4 text-left transition-all " +
                   (isSelected
                     ? "border-primary bg-primary-soft"
-                    : "border-line bg-surface hover:border-primary/35")
+                    : "border-line bg-surface hover:border-primary")
                 }
               >
                 <p className="text-[1rem] font-semibold text-foreground">{choice.title}</p>
