@@ -111,7 +111,8 @@ export async function generateAISummary(result: TestResult): Promise<AIAnalysis>
         .join("\n")
     : "- (선택 기록 없음)";
 
-  const prompt = `당신은 윤리 딜레마 테스트 결과를 ‘설득력 있게’ 해석하는 분석가입니다. 아래 점수 분포 + 선택 기록을 바탕으로, 정적 문구를 최소화하고 선택의 맥락/차이를 중심으로 설명해 주세요.
+  const prompt = `당신은 윤리 딜레마 테스트 결과를 해석하는 분석가입니다.
+아래 정보를 바탕으로 선택의 맥락과 패턴을 중심으로 분석하세요. 정적 문구와 일반론은 최소화하세요.
 
 **테스트 유형**: ${result.title}
 **테스트 설명**: ${result.description}
@@ -123,49 +124,56 @@ ${selectionLines}
 - 주요 성향: ${getAxisLabel(result.topAxis)}
 - 성향 설명: ${getProfileDescription(result.topAxis)}
 
-**점수 분포**:
+**점수 분포** (합산 100%):
 ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.percent}%`).join("\n")}
 
-참고(가능하면 반영):
-- 간접적 개입 vs 직접적 신체 침해의 차이
-- 신체/프라이버시/자원에 대한 ‘자율성’ 경계
-- 결과가 좋아도 어떤 침해는 거부하는 패턴
+분석 시 아래 관점을 적극 활용하세요:
+- 간접 개입(레버)과 직접 신체 침해의 선택 차이가 있는가?
+- 같은 결과임에도 특정 침해(신체/프라이버시/자원)를 거부한 패턴이 있는가?
 - 싱어식 반문: "둘 다 같은 생명을 구하는데 왜 다르게 느껴지나?"
-- 왈저식 힌트: 영역(신체/재산/공권력)마다 규칙이 다를 수 있음
+- 왈저식 힌트: 영역(신체/재산/공권력)마다 다른 기준을 적용하고 있지 않은가?
+- 선택이 일관적인가, 아니면 특정 영역에서 기준이 달라지는가?
 
-아래 JSON 스키마로만 응답해줘. 반드시 유효한 JSON만 반환하고, 코드블록이나 추가 설명은 넣지 마.
+아래 JSON 스키마로만 응답하세요. 유효한 JSON만 반환하고 코드블록·추가 설명은 포함하지 마세요.
+
 {
   "coreDiscovery": {
-    "profileName": "핵심 발견 이름(예: 맥락적 공리주의자)",
-    "headline": "한 줄 태그라인(최대 18자)",
-    "summary": "핵심 발견 요약 2-3문장",
-    "keyFindings": ["발견 1", "발견 2", "발견 3"],
-    "tension": "내재된 긴장(없으면 빈 문자열)",
-    "philosopher": "가까운 철학자/사상(없으면 빈 문자열)",
-    "reflectionQuestion": "사용자에게 던질 질문(없으면 빈 문자열)"
+    "profileName": "핵심 유형명 (예: 맥락적 공리주의자, 경계 설정 원칙주의자)",
+    "headline": "한 줄 태그라인 (최대 18자)",
+    "summary": "핵심 발견 요약 2~3문장. 반드시 실제 선택 기록에서 도출된 구체적 내용이어야 함",
+    "keyFindings": [
+      "선택 기록에서 발견한 구체적 패턴 1",
+      "선택 기록에서 발견한 구체적 패턴 2",
+      "선택 기록에서 발견한 구체적 패턴 3 (선택사항)"
+    ],
+    "consistencyNote": "선택이 일관적인지, 어떤 지점에서 기준이 달라졌는지 1~2문장. 일관적이라면 그 근거를 서술",
+    "tension": "선택들 사이의 내재된 긴장 또는 모순. 없으면 빈 문자열",
+    "philosopher": "이 선택 패턴과 가장 가까운 철학자 또는 사상. 없으면 빈 문자열",
+    "reflectionQuestion": "이 사람의 패턴을 흔들 수 있는 질문. 없으면 빈 문자열"
   },
-  "summary": "핵심 요약 2-3문장",
-  "detailed": ["자세한 해석 1", "자세한 해석 2", "자세한 해석 3"],
-  "axisInsights": [
-    {"axis":"utilitarian","percent":0,"interpretation":"..."},
-    {"axis":"deontological","percent":0,"interpretation":"..."},
-    {"axis":"duty","percent":0,"interpretation":"..."}
+  "detailed": [
+    "선택 기록 기반 자세한 해석 1 (구체적 문항 언급 권장)",
+    "선택 기록 기반 자세한 해석 2",
+    "선택 기록 기반 자세한 해석 3 (선택사항)"
   ],
-  "decisionStyle": "의사결정 스타일 분석 1-2문장",
-  "recommendation": "실행 가능한 조언 1문장"
+  "axisInsights": [
+    { "axis": "축 이름", "percent": 0, "interpretation": "이 점수가 이 사람의 선택에서 의미하는 바" }
+  ],
+  "decisionStyle": "의사결정 스타일 분석 1~2문장",
+  "recommendation": "이 성향을 가진 사람에게 던지는 실질적 조언 1문장"
 }
 
-중요 규칙:
-- axis는 utilitarian/deontological/duty 중 하나만 사용
-- percent는 각 축별 정수(0~100)
-- coreDiscovery.keyFindings/detailed는 2~4개 항목
-- coreDiscovery.tension/philosopher/reflectionQuestion는 없으면 빈 문자열`;
+스키마 규칙:
+- axis 값은 utilitarian / deontological / virtue / care / autonomy / justice / sanctity 중 해당하는 것만 사용
+- axisInsights는 percent > 0인 축만 포함 (모든 항목의 percent 합산 = 100)
+- keyFindings / detailed는 2~4개 항목
+- 모든 해석은 실제 선택 기록을 근거로 작성할 것. 근거 없는 일반론 금지`;
 
   const response = await openRouter.chat.send({
     chatRequest: {
       messages: [
         {
-          role: "user",
+          role: "system",
           content: prompt,
         },
       ],
