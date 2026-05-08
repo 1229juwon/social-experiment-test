@@ -116,6 +116,9 @@ export default function ExperimentPage() {
     );
   }
 
+  const displayIndex = isFinished ? currentIndex + 1 : currentIndex;
+  const progress = totalQuestions === 0 ? 0 : Math.round((displayIndex / totalQuestions) * 100);
+
   return (
     <main className="toss-shell">
       <ExperimentHeader
@@ -123,7 +126,7 @@ export default function ExperimentPage() {
         subtitle={experiment.subtitle}
         description={experiment.description}
         questionCount={experiment.questions.length}
-        progress={result?.progressPercent ?? 0}
+        progress={progress}
       />
 
       {!isFinished && question && result && (
