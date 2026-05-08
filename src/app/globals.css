@@ -93,9 +93,22 @@ h4 {
   padding-block: 2rem 3.5rem;
 }
 
+.topbar-shell {
+  width: min(1080px, 100% - 2rem);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  padding-block: 0.75rem;
+}
+
 @media (max-width: 768px) {
   .toss-shell {
     width: min(1080px, 100% - 1.2rem);
     padding-block: 1.25rem 2.5rem;
+  }
+
+  .topbar-shell {
+    width: min(1080px, 100% - 1.2rem);
+    padding-inline: 0.75rem;
+    padding-block: 0.6rem;
   }
 }
