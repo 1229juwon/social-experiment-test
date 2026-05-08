@@ -66,10 +66,7 @@ export default function Stage3() {
     >
       <div className="space-y-6">
         <div>
-          <div
-            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          />
-
+          <div className="pointer-events-none absolute inset-0 transition-opacity duration-300"/>
           <div className="relative space-y-4">
             <div className="space-y-2">
               <p
