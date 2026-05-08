@@ -1,4 +1,4 @@
-import type { MoralAxis, MoralSignal, TrolleyExperiment } from "@/lib/tests";
+import type { MoralAxis, MoralSignal, Experiment } from "@/lib/tests";
 
 export type AnswerMap = Record<string, string>;
 
@@ -17,7 +17,7 @@ export type SelectedAnswer = {
   choiceId: string;
   choiceTitle: string;
   choiceDetail: string;
-  scores: Record<MoralAxis, number>;
+  scores: Partial<Record<MoralAxis, number>>;
   signals: MoralSignal[];
 };
 
@@ -33,13 +33,17 @@ export type ExperimentResult = {
 };
 
 export function computeExperimentResult(
-  experiment: TrolleyExperiment,
+  experiment: Experiment,
   answers: AnswerMap,
 ): ExperimentResult {
   const axisScore: AxisScore = {
     utilitarian: 0,
     deontological: 0,
-    duty: 0,
+    virtue: 0,
+    care: 0,
+    autonomy: 0,
+    justice: 0,
+    sanctity: 0,
   };
 
   const selectedAnswers: SelectedAnswer[] = [];
@@ -51,9 +55,14 @@ export function computeExperimentResult(
     const selectedChoice = question.choices.find((choice) => choice.id === selectedId);
     if (!selectedChoice) continue;
 
-    axisScore.utilitarian += selectedChoice.scores.utilitarian;
-    axisScore.deontological += selectedChoice.scores.deontological;
-    axisScore.duty += selectedChoice.scores.duty;
+    // add scores safely (scores is partial)
+    axisScore.utilitarian += selectedChoice.scores.utilitarian ?? 0;
+    axisScore.deontological += selectedChoice.scores.deontological ?? 0;
+    axisScore.virtue += selectedChoice.scores.virtue ?? 0;
+    axisScore.care += selectedChoice.scores.care ?? 0;
+    axisScore.autonomy += selectedChoice.scores.autonomy ?? 0;
+    axisScore.justice += selectedChoice.scores.justice ?? 0;
+    axisScore.sanctity += selectedChoice.scores.sanctity ?? 0;
 
     selectedAnswers.push({
       questionId: question.id,
@@ -99,18 +108,27 @@ export function countDominantAxisSelections(selectedAnswers: SelectedAnswer[]) {
   const counts: Record<MoralAxis, number> = {
     utilitarian: 0,
     deontological: 0,
-    duty: 0,
+    virtue: 0,
+    care: 0,
+    autonomy: 0,
+    justice: 0,
+    sanctity: 0,
   };
 
   for (const answer of selectedAnswers) {
+    const scores = answer.scores;
     const maxScore = Math.max(
-      answer.scores.utilitarian,
-      answer.scores.deontological,
-      answer.scores.duty,
+      scores.utilitarian ?? -Infinity,
+      scores.deontological ?? -Infinity,
+      scores.virtue ?? -Infinity,
+      scores.care ?? -Infinity,
+      scores.autonomy ?? -Infinity,
+      scores.justice ?? -Infinity,
+      scores.sanctity ?? -Infinity,
     );
 
     (Object.keys(counts) as MoralAxis[]).forEach((axis) => {
-      if (answer.scores[axis] === maxScore) {
+      if ((scores[axis] ?? -Infinity) === maxScore) {
         counts[axis] += 1;
       }
     });
