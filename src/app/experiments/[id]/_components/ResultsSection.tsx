@@ -7,7 +7,7 @@ import {
   type MoralAxis,
   getAxisLabel,
   getProfileDescription,
-  type TrolleyExperiment,
+  type Experiment,
 } from "@/lib/tests";
 import {
   countDominantAxisSelections,
@@ -17,7 +17,7 @@ import {
 import { buildNarrativeProfile } from "../_lib/narrative";
 
 type ResultsSectionProps = {
-  experiment: TrolleyExperiment;
+  experiment: Experiment;
   result: ExperimentResult;
   aiSummary: string | null;
   aiAnalysis: AIAnalysis | null;
@@ -33,7 +33,11 @@ type DisplayAxis = ExperimentResult["percentages"][number] & {
 const axisTone: Record<MoralAxis, "blue" | "green" | "amber"> = {
   utilitarian: "blue",
   deontological: "amber",
-  duty: "green",
+  virtue: "green",
+  care: "green",
+  autonomy: "amber",
+  justice: "blue",
+  sanctity: "amber",
 };
 
 function formatDominanceLabel(topPercent: number, gap: number) {
@@ -106,7 +110,7 @@ function AnswerBreakdown({ answers }: { answers: SelectedAnswer[] }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {(Object.keys(axisTone) as MoralAxis[]).map((axis) => (
               <Badge key={axis} tone={axisTone[axis]}>
-                {getAxisLabel(axis)} +{answer.scores[axis]}
+                {getAxisLabel(axis)} +{answer.scores[axis] ?? 0}
               </Badge>
             ))}
           </div>

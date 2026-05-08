@@ -36,7 +36,11 @@ type CommunityResultsResponse =
 const axisTone: Record<MoralAxis, "blue" | "green" | "amber"> = {
   utilitarian: "blue",
   deontological: "amber",
-  duty: "green",
+  virtue: "green",
+  care: "green",
+  autonomy: "amber",
+  justice: "blue",
+  sanctity: "amber",
 };
 
 export function CommunityResultsCard() {
@@ -75,21 +79,29 @@ export function CommunityResultsCard() {
 
   const normalized = useMemo(() => {
     if (!data || !data.ok) {
-      return {
-        total: 0,
-        counts: {
-          utilitarian: 0,
-          deontological: 0,
-          duty: 0,
-        } satisfies Record<MoralAxis, number>,
-        recent: [] as RecentResult[],
-      };
+    return {
+      total: 0,
+      counts: {
+        utilitarian: 0,
+        deontological: 0,
+        virtue: 0,
+        care: 0,
+        autonomy: 0,
+        justice: 0,
+        sanctity: 0,
+      } satisfies Record<MoralAxis, number>,
+      recent: [] as RecentResult[],
+    };
     }
 
     const counts: Record<MoralAxis, number> = {
       utilitarian: 0,
       deontological: 0,
-      duty: 0,
+      virtue: 0,
+      care: 0,
+      autonomy: 0,
+      justice: 0,
+      sanctity: 0,
     };
 
     for (const item of data.axisCounts) {
