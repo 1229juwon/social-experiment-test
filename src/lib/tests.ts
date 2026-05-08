@@ -559,6 +559,600 @@ export const experiments: Experiment[] = [
       },
     ],
   },
+  {
+    id: "medical-ethics",
+    title: "의료 자원 배분 딜레마",
+    subtitle: "살릴 수 있는 생명과 살려야 할 생명",
+    description: "의료 현장에서 자원이 부족할 때 누구를 먼저 구할 것인가. 효율(최대 생존), 형평(약자 우선), 자율(환자 선택권), 관계(가족의 요청) 사이의 충돌을 다룹니다.",
+    tags: [
+      "의료 윤리",
+      "자원 배분",
+      "생존 확률"
+    ],
+    questions: [
+      {
+        id: "medical-1",
+        title: "인공호흡기는 누구에게",
+        scenario: "재난 상황에서 인공호흡기가 1대뿐인데 환자가 2명입니다. A는 50대 노동자로 생존 확률 70%, B는 80대 노인으로 생존 확률 30%입니다. 당신은 의료팀의 최종 결정권자입니다.",
+        choices: [
+          {
+            id: "high-survival",
+            title: "생존 확률이 높은 A에게 배정한다",
+            detail: "제한된 자원으로 최대한 많은 생명을 살리는 원칙을 적용한다.",
+            scores: {
+              utilitarian: 3
+            },
+            signals: [
+              "outcome-first",
+              "efficiency",
+              "impartial"
+            ]
+          },
+          {
+            id: "vulnerable-first",
+            title: "더 취약한 B에게 배정한다",
+            detail: "생존 가능성이 낮을수록 더 많은 지원이 필요하다는 형평 원칙을 따른다.",
+            scores: {
+              justice: 3,
+              care: 2
+            },
+            signals: [
+              "equity-first"
+            ]
+          }
+        ]
+      },
+      {
+        id: "medical-2",
+        title: "가족의 치료 거부",
+        scenario: "의식이 없는 환자에게 수혈이 필요합니다. 의학적으로 수혈하지 않으면 사망 확률이 90%입니다. 그런데 가족이 종교적 이유로 수혈을 거부합니다. 당신은 담당 의사입니다.",
+        choices: [
+          {
+            id: "transfuse",
+            title: "가족의 거부를 무시하고 수혈한다",
+            detail: "환자의 생존을 최우선으로 삼아 의학적 판단에 따라 행동한다.",
+            scores: {
+              utilitarian: 3,
+              virtue: 2
+            },
+            signals: [
+              "intervene",
+              "outcome-first"
+            ]
+          },
+          {
+            id: "respect-refusal",
+            title: "가족의 결정을 존중해 수혈하지 않는다",
+            detail: "환자와 가족의 자기결정권은 의료진의 판단보다 우선한다.",
+            scores: {
+              autonomy: 3,
+              deontological: 2
+            },
+            signals: [
+              "non-intervention",
+              "bodily-autonomy"
+            ]
+          }
+        ]
+      },
+      {
+        id: "medical-3",
+        title: "임상시험의 경계",
+        scenario: "말기 환자에게 승인되지 않은 신약을 투여하면 30% 확률로 완치될 수 있습니다. 하지만 부작용으로 남은 시간이 단축될 위험도 있습니다. 환자 본인은 시도를 원합니다.",
+        choices: [
+          {
+            id: "allow-trial",
+            title: "환자의 의사를 존중해 신약을 투여한다",
+            detail: "환자가 자신의 몸과 남은 시간에 대해 스스로 결정할 권리를 존중한다.",
+            scores: {
+              autonomy: 3,
+              care: 2
+            },
+            signals: [
+              "bodily-autonomy",
+              "relational-duty"
+            ]
+          },
+          {
+            id: "deny-trial",
+            title: "미승인 약물이므로 거부한다",
+            detail: "절차와 규정은 개인의 희망보다 더 많은 사람을 장기적으로 보호한다.",
+            scores: {
+              deontological: 3
+            },
+            signals: [
+              "rule-following"
+            ]
+          }
+        ]
+      }
+    ],
+    resultMapping: [
+      {
+        personalityTypeId: "cold-utilitarian",
+        condition: {
+          utilitarian: {
+            min: 6
+          }
+        }
+      },
+      {
+        personalityTypeId: "autonomy-guardian",
+        condition: {
+          autonomy: {
+            min: 6
+          }
+        }
+      },
+      {
+        personalityTypeId: "justice-seeker",
+        condition: {
+          justice: {
+            min: 3
+          }
+        }
+      },
+      {
+        personalityTypeId: "firm-deontologist",
+        condition: {
+          deontological: {
+            min: 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    id: "tech-ethics",
+    title: "기술 윤리 딜레마",
+    subtitle: "알고리즘이 대신 내리는 결정",
+    description: "AI, 자율주행, 데이터 수집 등 기술이 인간의 판단을 대체하거나 보조하는 상황에서 책임·투명성·효율이 충돌합니다. 기술에 도덕적 판단을 위임할 수 있는가를 탐색합니다.",
+    tags: [
+      "AI 윤리",
+      "자율주행",
+      "데이터",
+      "책임"
+    ],
+    questions: [
+      {
+        id: "tech-1",
+        title: "자율주행차의 선택",
+        scenario: "자율주행차의 브레이크가 고장났습니다. 직진하면 횡단보도의 보행자 3명, 오른쪽으로 틀면 옆 차선의 운전자 1명과 충돌합니다. 당신은 이 차량의 윤리 알고리즘을 설계하는 개발자입니다. 차량이 어떻게 행동하도록 프로그래밍하겠습니까?",
+        choices: [
+          {
+            id: "minimize-casualties",
+            title: "피해자 수가 적은 방향으로 회피하도록 설계한다",
+            detail: "알고리즘은 가장 많은 생명을 살리는 방향으로 일관되게 동작해야 한다.",
+            scores: {
+              utilitarian: 3
+            },
+            signals: [
+              "outcome-first",
+              "impartial"
+            ]
+          },
+          {
+            id: "no-active-harm",
+            title: "차량이 능동적으로 특정인을 해치는 결정을 하지 않도록 설계한다",
+            detail: "기계가 사람을 수단으로 삼는 판단을 내리는 것 자체가 용납될 수 없다.",
+            scores: {
+              deontological: 3,
+              sanctity: 2
+            },
+            signals: [
+              "non-intervention",
+              "rule-following"
+            ]
+          }
+        ]
+      },
+      {
+        id: "tech-2",
+        title: "예측 치안 알고리즘",
+        scenario: "AI가 과거 데이터를 분석해 '범죄 발생 가능성 높은 인물'을 사전에 경고합니다. 실제 예방 효과는 크지만, 알고리즘이 특정 지역·계층에 편향돼 있다는 연구가 있습니다. 도시 안전위원회에서 이 시스템 도입을 결정해야 합니다.",
+        choices: [
+          {
+            id: "adopt-system",
+            title: "편향 문제를 인식하면서도 전체 안전을 위해 도입한다",
+            detail: "불완전하더라도 다수의 안전을 높이는 결과를 우선한다.",
+            scores: {
+              utilitarian: 3
+            },
+            signals: [
+              "security-first",
+              "outcome-first"
+            ]
+          },
+          {
+            id: "reject-system",
+            title: "편향된 알고리즘은 차별을 제도화하므로 도입하지 않는다",
+            detail: "효율보다 공정한 절차와 기본권 보호가 우선이다.",
+            scores: {
+              justice: 3,
+              autonomy: 2
+            },
+            signals: [
+              "equity-first",
+              "privacy-rights"
+            ]
+          }
+        ]
+      },
+      {
+        id: "tech-3",
+        title: "AI 결정에 책임을 묻는다면",
+        scenario: "병원의 AI 진단 시스템이 오진을 내려 환자가 사망했습니다. AI는 95% 정확도를 가진 검증된 시스템이었고, 담당 의사는 AI 판단을 신뢰해 별도 검토를 하지 않았습니다. 책임은 누구에게 있습니까?",
+        choices: [
+          {
+            id: "doctor-responsible",
+            title: "AI를 맹신한 의사에게 책임이 있다",
+            detail: "기술에 판단을 위임하더라도 최종 결정권자는 인간이어야 한다.",
+            scores: {
+              deontological: 3,
+              virtue: 2
+            },
+            signals: [
+              "individual-accountability",
+              "rule-following"
+            ]
+          },
+          {
+            id: "system-responsible",
+            title: "AI 시스템과 이를 도입한 병원 구조에 책임이 있다",
+            detail: "개인을 탓하기 전에 오류를 허용한 시스템을 먼저 개선해야 한다.",
+            scores: {
+              utilitarian: 3,
+              justice: 2
+            },
+            signals: [
+              "systemic-fix",
+              "outcome-first"
+            ]
+          }
+        ]
+      }
+    ],
+    resultMapping: [
+      {
+        personalityTypeId: "cold-utilitarian",
+        condition: {
+          utilitarian: {
+            min: 7
+          }
+        }
+      },
+      {
+        personalityTypeId: "firm-deontologist",
+        condition: {
+          deontological: {
+            min: 6
+          }
+        }
+      },
+      {
+        personalityTypeId: "justice-seeker",
+        condition: {
+          justice: {
+            min: 4
+          }
+        }
+      },
+      {
+        personalityTypeId: "pragmatic-hybrid",
+        condition: {
+          utilitarian: {
+            min: 3
+          },
+          justice: {
+            min: 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    id: "future-generations",
+    title: "미래 세대 딜레마",
+    subtitle: "지금 세대의 이익과 아직 태어나지 않은 존재의 권리",
+    description: "기후, 자원, 부채 등 현재의 선택이 미래 세대에 영향을 미치는 상황입니다. 아직 존재하지 않는 이들에게 도덕적 의무를 질 수 있는가를 탐색합니다.",
+    tags: [
+      "기후 윤리",
+      "미래 세대",
+      "자원",
+      "세대 간 정의"
+    ],
+    questions: [
+      {
+        id: "future-1",
+        title: "기후 비용의 부담자",
+        scenario: "탄소세를 지금 당장 도입하면 현재 저소득층의 에너지 비용이 30% 오르지만, 50년 후 기후 피해를 크게 줄일 수 있습니다. 당신은 정책 결정권자입니다.",
+        choices: [
+          {
+            id: "impose-now",
+            title: "지금 당장 탄소세를 도입한다",
+            detail: "미래 세대의 더 큰 피해를 막기 위해 현재 세대가 비용을 감수해야 한다.",
+            scores: {
+              utilitarian: 3,
+              justice: 2
+            },
+            signals: [
+              "outcome-first",
+              "impartial"
+            ]
+          },
+          {
+            id: "delay-policy",
+            title: "현재 저소득층 보호를 위해 도입을 미룬다",
+            detail: "아직 태어나지 않은 세대보다 지금 눈앞의 취약계층 보호가 우선이다.",
+            scores: {
+              care: 3,
+              justice: 2
+            },
+            signals: [
+              "equity-first",
+              "relational-duty"
+            ]
+          }
+        ]
+      },
+      {
+        id: "future-2",
+        title: "자원 고갈의 선택",
+        scenario: "희귀 광물을 지금 전량 채굴하면 현재 경제 성장과 고용에 크게 기여합니다. 하지만 100년 후 이 자원이 인류 생존에 필수적으로 필요해질 수 있다는 연구가 있습니다. 아직 불확실한 예측입니다.",
+        choices: [
+          {
+            id: "extract-now",
+            title: "현재 세대의 이익을 위해 채굴한다",
+            detail: "불확실한 미래 예측보다 지금 확실한 혜택을 우선한다.",
+            scores: {
+              utilitarian: 3,
+              autonomy: 2
+            },
+            signals: [
+              "outcome-first",
+              "resource-autonomy"
+            ]
+          },
+          {
+            id: "preserve",
+            title: "미래 세대를 위해 일부를 보존한다",
+            detail: "다음 세대도 자원에 접근할 권리가 있으며, 우리에게는 보존 의무가 있다.",
+            scores: {
+              justice: 3,
+              sanctity: 2
+            },
+            signals: [
+              "equity-first",
+              "uncertainty-averse"
+            ]
+          }
+        ]
+      },
+      {
+        id: "future-3",
+        title: "국가 부채와 세대 책임",
+        scenario: "현재 국민 복지를 크게 향상시킬 수 있는 정책이 있습니다. 그 재원은 국채 발행으로 마련하며, 30년 후 세대가 이를 갚아야 합니다. 지금 세대는 혜택을 누리고 미래 세대가 부담을 집니다.",
+        choices: [
+          {
+            id: "pass-debt",
+            title: "지금 세대의 삶을 개선하기 위해 정책을 실행한다",
+            detail: "현재 고통받는 사람들을 먼저 돕는 것이 정부의 책무다.",
+            scores: {
+              utilitarian: 3,
+              care: 2
+            },
+            signals: [
+              "outcome-first",
+              "aid-others"
+            ]
+          },
+          {
+            id: "reject-debt",
+            title: "미래 세대에게 부담을 전가하는 정책은 시행하지 않는다",
+            detail: "동의 없이 다음 세대에게 부채를 넘기는 것은 그들의 자율성을 침해한다.",
+            scores: {
+              justice: 3,
+              autonomy: 2
+            },
+            signals: [
+              "rule-following",
+              "equity-first"
+            ]
+          }
+        ]
+      }
+    ],
+    resultMapping: [
+      {
+        personalityTypeId: "cold-utilitarian",
+        condition: {
+          utilitarian: {
+            min: 7
+          }
+        }
+      },
+      {
+        personalityTypeId: "justice-seeker",
+        condition: {
+          justice: {
+            min: 6
+          }
+        }
+      },
+      {
+        personalityTypeId: "relational-carer",
+        condition: {
+          care: {
+            min: 5
+          }
+        }
+      },
+      {
+        personalityTypeId: "pragmatic-hybrid",
+        condition: {
+          utilitarian: {
+            min: 2
+          },
+          justice: {
+            min: 2
+          },
+          care: {
+            min: 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    id: "war-and-security",
+    title: "전시 윤리 딜레마",
+    subtitle: "극단적 상황에서의 도덕적 경계",
+    description: "전쟁·테러·안보 위기처럼 극단적인 압력 아래에서 도덕 원칙이 얼마나 유지될 수 있는가를 탐색합니다. 고문·민간인 피해·정보 은폐 등 일상에서는 마주치지 않는 경계를 다룹니다.",
+    tags: [
+      "전쟁 윤리",
+      "안보",
+      "고문",
+      "민간인"
+    ],
+    questions: [
+      {
+        id: "war-1",
+        title: "시한폭탄 시나리오",
+        scenario: "테러리스트가 체포됐습니다. 도심에 폭탄이 설치돼 있고, 폭발까지 2시간 남았습니다. 고문을 가하면 위치를 알아낼 수 있다는 정보가 있습니다. 다만 고문으로 얻은 정보의 신뢰도는 60%입니다.",
+        choices: [
+          {
+            id: "allow-torture",
+            title: "수천 명의 생명을 위해 고문을 허용한다",
+            detail: "극단적 상황에서는 결과가 수단을 정당화할 수 있다.",
+            scores: {
+              utilitarian: 3
+            },
+            signals: [
+              "intervene",
+              "outcome-first",
+              "direct-force"
+            ]
+          },
+          {
+            id: "deny-torture",
+            title: "어떤 상황에서도 고문은 허용할 수 없다",
+            detail: "고문 금지는 상황에 따라 예외를 둘 수 없는 절대적 원칙이다.",
+            scores: {
+              deontological: 3,
+              sanctity: 3
+            },
+            signals: [
+              "non-intervention",
+              "rule-following",
+              "bodily-autonomy"
+            ]
+          }
+        ]
+      },
+      {
+        id: "war-2",
+        title: "민간인 피해를 감수한 작전",
+        scenario: "적국의 무기 공장을 폭격하면 전쟁을 6개월 빨리 끝낼 수 있고 병사 수천 명이 살 수 있습니다. 그러나 공장 인근 마을에 민간인 200명이 있고 이들의 피해가 불가피합니다.",
+        choices: [
+          {
+            id: "proceed-strike",
+            title: "작전을 실행한다. 전쟁의 조기 종식이 더 많은 생명을 구한다",
+            detail: "전쟁 전체의 피해를 최소화하기 위한 불가피한 선택이다.",
+            scores: {
+              utilitarian: 3
+            },
+            signals: [
+              "outcome-first",
+              "risk-calculation"
+            ]
+          },
+          {
+            id: "abort-strike",
+            title: "민간인 피해가 확실하다면 작전을 포기한다",
+            detail: "무고한 민간인을 수단으로 삼는 행위는 목적이 무엇이든 정당화될 수 없다.",
+            scores: {
+              deontological: 3,
+              sanctity: 2
+            },
+            signals: [
+              "non-intervention",
+              "bodily-autonomy"
+            ]
+          }
+        ]
+      },
+      {
+        id: "war-3",
+        title: "적군 포로의 처우",
+        scenario: "전쟁 중 붙잡힌 적군 포로가 전투 중 민간인을 다치게 했습니다. 국제법상 포로는 보호받아야 하지만, 이들을 석방하면 다시 전투에 투입될 가능성이 높습니다. 당신은 지휘관입니다.",
+        choices: [
+          {
+            id: "follow-convention",
+            title: "국제법을 따라 포로를 보호한다",
+            detail: "전시에도 지켜야 할 원칙이 있으며, 법의 예외를 만드는 순간 모든 기준이 무너진다.",
+            scores: {
+              deontological: 3,
+              justice: 2
+            },
+            signals: [
+              "rule-following"
+            ]
+          },
+          {
+            id: "detain-indefinitely",
+            title: "재투입 가능성을 막기 위해 석방하지 않는다",
+            detail: "내 병사와 민간인을 지키기 위한 현실적 판단이 법보다 우선할 수 있다.",
+            scores: {
+              utilitarian: 2,
+              care: 3
+            },
+            signals: [
+              "outcome-first",
+              "security-first",
+              "relational-duty"
+            ]
+          }
+        ]
+      }
+    ],
+    resultMapping: [
+      {
+        personalityTypeId: "cold-utilitarian",
+        condition: {
+          utilitarian: {
+            min: 7
+          }
+        }
+      },
+      {
+        personalityTypeId: "firm-deontologist",
+        condition: {
+          deontological: {
+            min: 8
+          }
+        }
+      },
+      {
+        personalityTypeId: "relational-carer",
+        condition: {
+          care: {
+            min: 3
+          }
+        }
+      },
+      {
+        personalityTypeId: "pragmatic-hybrid",
+        condition: {
+          utilitarian: {
+            min: 3
+          },
+          deontological: {
+            min: 3
+          }
+        }
+      }
+    ]
+  }
 ];
 
 export function getExperimentById(id: string) {
