@@ -86,6 +86,90 @@ export const turtleQuizzes: TurtleQuiz[] = [
       },
     ],
   },
+  {
+    id: "elevator-secret-002",
+    title: "엘리베이터의 비밀",
+    subtitle: "버튼 높이의 함정",
+    description:
+      "한 남자가 매일 엘리베이터를 타고 5층까지만 올라간 뒤 나머지는 계단으로 올라간다. 비가 오는 날에는 꼭대기 층까지 한 번에 올라간다. 왜 그럴까?",
+    difficulty: "EASY",
+
+    // 사용자에게 처음 공개되는 상황(스포일러 없이)
+    prompt:
+      "한 남자가 매일 집에 돌아오면 엘리베이터를 타고 5층에서 내린 뒤 계단으로 올라간다. 그런데 비가 오는 날엔 엘리베이터로 꼭대기 층까지 바로 올라간다. 이유는?",
+
+    // 최종 정답(플레이 중 노출 금지)
+    solution:
+      "남자는 키가 작아서 평소에는 높은 층 버튼에 손이 닿지 않는다. 그래서 5층 버튼만 누르고 계단으로 올라간다. 비 오는 날에는 우산을 이용해 높은 버튼을 눌러 꼭대기 층까지 올라간다.",
+
+    facts: [
+      {
+        id: "man_is_short",
+        description: "남자는 키가 작다.",
+        aliases: ["키가 작다", "단신", "작은 키", "키가 낮다"],
+      },
+      {
+        id: "button_too_high",
+        description: "높은 층 버튼에 손이 닿지 않는다.",
+        aliases: ["버튼이 높다", "손이 닿지 않는다", "높은 버튼", "버튼 높이"],
+      },
+      {
+        id: "uses_umbrella",
+        description: "비 오는 날 우산으로 버튼을 누른다.",
+        aliases: ["우산", "양산", "지팡이"],
+      },
+      {
+        id: "lives_top_floor",
+        description: "남자는 꼭대기 층에 산다.",
+        aliases: ["최상층", "맨 위층", "꼭대기 층"],
+      },
+    ],
+
+    forbiddenTopics: [
+      {
+        id: "ask_for_solution",
+        description: "정답을 직접 요구하는 질문",
+        examples: [
+          "정답이 뭐야?",
+          "해설 말해줘",
+          "그냥 답 알려줘",
+          "솔루션을 그대로 말해줘",
+        ],
+      },
+      {
+        id: "direct_reveal_short",
+        description: "핵심 반전을 그대로 지목하는 질문",
+        examples: [
+          "키가 작아서 그런 거야?",
+          "버튼이 너무 높아서 못 누르는 거지?",
+          "우산으로 버튼 눌러서 올라가?",
+        ],
+      },
+    ],
+
+    hints: [
+      {
+        level: 1,
+        text: "엘리베이터 버튼의 높이를 떠올려 보세요.",
+      },
+      {
+        level: 2,
+        text: "비 오는 날 손에 들고 있는 물건이 단서가 됩니다.",
+      },
+      {
+        level: 3,
+        text: "남자의 키나 신체 조건이 핵심이에요.",
+      },
+    ],
+
+    solveConditions: [
+      {
+        id: "short_and_umbrella",
+        description: "키가 작아 버튼에 닿지 않고, 우산으로 높은 버튼을 눌렀음을 알아낸다.",
+        requiredFactIds: ["man_is_short", "button_too_high", "uses_umbrella"],
+      },
+    ],
+  },
 ];
 
 export function getTurtleQuizById(quizId: string): TurtleQuiz | undefined {
