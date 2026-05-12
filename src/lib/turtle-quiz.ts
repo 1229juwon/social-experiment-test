@@ -105,6 +105,80 @@ export interface AiJudgeOutput {
   reason: string;
 }
 
+function asDate(value: unknown, fallback: Date): Date {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value;
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed;
+    }
+  }
+
+  return fallback;
+}
+
+function asQuestionList(value: unknown): PlayerQuestion[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((item) => {
+      if (!item || typeof item !== "object") {
+        return null;
+      }
+
+      const record = item as Record<string, unknown>;
+      if (typeof record.text !== "string") {
+        return null;
+      }
+
+      return {
+        text: record.text,
+        askedAt: asDate(record.askedAt, new Date()),
+      } satisfies PlayerQuestion;
+    })
+    .filter((item): item is PlayerQuestion => Boolean(item));
+}
+
+function asHintLevels(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter((item): item is number => typeof item === "number");
+}
+
+export function createQuizSession(quizId: string): QuizSession {
+  return {
+    quizId,
+    startedAt: new Date(),
+    questions: [],
+    usedHintLevels: [],
+    solved: false,
+  };
+}
+
+export function restoreQuizSession(value: unknown, quizId: string): QuizSession {
+  if (!value || typeof value !== "object") {
+    return createQuizSession(quizId);
+  }
+
+  const record = value as Record<string, unknown>;
+  const fallback = createQuizSession(quizId);
+
+  return {
+    quizId: typeof record.quizId === "string" ? record.quizId : quizId,
+    startedAt: asDate(record.startedAt, fallback.startedAt),
+    questions: asQuestionList(record.questions),
+    usedHintLevels: asHintLevels(record.usedHintLevels),
+    solved: record.solved === true,
+  };
+}
+
 export class TurtleQuizEngine {
   constructor(private readonly judge: QuizJudge) {}
 
