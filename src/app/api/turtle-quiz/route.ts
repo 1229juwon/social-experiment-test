@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getTurtleQuizById } from "@/lib/turtle-quizzes";
-import { createTurtleQuizJudge, evaluateSolutionAttempt } from "@/lib/turtle-quiz-judge";
+import {
+  createTurtleQuizJudge,
+  evaluateSolutionAttempt,
+  shouldTreatAsSolveAttempt,
+} from "@/lib/turtle-quiz-judge";
 import { restoreQuizSession, TurtleQuizEngine } from "@/lib/turtle-quiz";
 
 export const runtime = "nodejs";
@@ -46,7 +50,23 @@ export async function POST(request: Request) {
     const session = restoreQuizSession(body.session, quiz.id);
 
     if (body.action === "ask") {
-      const question = typeof body.question === "string" ? body.question : "";
+      const question = typeof body.question === "string" ? body.question.trim() : "";
+
+      if (shouldTreatAsSolveAttempt(question)) {
+        const solveResult = evaluateSolutionAttempt(quiz, session, question);
+
+        return NextResponse.json({
+          session: solveResult.session,
+          result: {
+            label: solveResult.solved ? "YES" : "AMBIGUOUS",
+            message: solveResult.message,
+            relatedFactIds: solveResult.matchedFactIds,
+          },
+          treatedAsSolve: true,
+          solved: solveResult.solved,
+        });
+      }
+
       const engine = new TurtleQuizEngine(createTurtleQuizJudge());
       const result = await engine.ask(quiz, session, question);
       return NextResponse.json(result);

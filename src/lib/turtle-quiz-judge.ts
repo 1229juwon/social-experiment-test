@@ -33,6 +33,48 @@ function includesAny(text: string, keywords: string[]): boolean {
   return keywords.some((keyword) => text.includes(normalizeText(keyword)));
 }
 
+const QUESTION_ENDINGS = [
+  "인가요",
+  "인가",
+  "맞나요",
+  "맞나",
+  "일까요",
+  "일까",
+  "나요",
+  "까요",
+  "습니까",
+  "입니까",
+];
+
+function isLikelyQuestion(text: string): boolean {
+  if (/[?？]/.test(text)) {
+    return true;
+  }
+
+  const trimmed = text.trim();
+  return QUESTION_ENDINGS.some((ending) => trimmed.endsWith(ending));
+}
+
+export function shouldTreatAsSolveAttempt(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 12) {
+    return false;
+  }
+
+  if (isLikelyQuestion(trimmed)) {
+    return false;
+  }
+
+  const normalized = normalizeText(trimmed);
+  if (
+    includesAny(normalized, ["정답은", "결론", "즉", "때문", "그래서", "였다", "이다"])
+  ) {
+    return true;
+  }
+
+  return trimmed.length >= 24;
+}
+
 function expandFactKeywords(fact: QuizFact): string[] {
   const keywords = new Set<string>([fact.id, fact.description, ...(fact.aliases ?? [])]);
 

@@ -18,6 +18,7 @@ export function createOpenRouterClient() {
   return new OpenRouter({
     httpReferer: OPENROUTER_HTTP_REFERER,
     appTitle: OPENROUTER_APP_TITLE,
+    appCategories: 'productivity,research',
     apiKey,
   });
 }

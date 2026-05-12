@@ -22,6 +22,8 @@ type AskResponse = {
     message: string;
     relatedFactIds?: string[];
   };
+  treatedAsSolve?: boolean;
+  solved?: boolean;
 };
 
 type SolveResponse = {
@@ -121,15 +123,33 @@ export default function TurtleQuizPlayPage() {
         question: input,
       });
 
-      setSession(restoreQuizSession(response.session, quiz.id));
-      appendActivity({
-        id: makeId(),
-        type: "question",
-        question: input.trim(),
-        label: response.result.label,
-        message: response.result.message,
-      });
-      setInput("");
+      const nextSession = restoreQuizSession(response.session, quiz.id);
+      const treatedAsSolve = response.treatedAsSolve === true;
+      const solved = response.solved === true || nextSession.solved;
+
+      setSession(nextSession);
+
+      if (treatedAsSolve) {
+        appendActivity({
+          id: makeId(),
+          type: "solve",
+          attempt: input.trim(),
+          solved,
+          message: response.result.message,
+        });
+        if (solved) {
+          setInput("");
+        }
+      } else {
+        appendActivity({
+          id: makeId(),
+          type: "question",
+          question: input.trim(),
+          label: response.result.label,
+          message: response.result.message,
+        });
+        setInput("");
+      }
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "질문을 처리하지 못했습니다.");
     } finally {

@@ -206,7 +206,6 @@ export class TurtleQuizEngine {
       ? {
           ...session,
           questions: [...session.questions, question],
-          solved: result.label === "YES" && this.looksLikeSolutionAttempt(question.text),
         }
       : session;
 
@@ -269,9 +268,6 @@ export class TurtleQuizEngine {
     return questionMarks >= 2 || conjunctions.some((word) => text.includes(word));
   }
 
-  private looksLikeSolutionAttempt(text: string): boolean {
-    return text.length >= 20;
-  }
 }
 
 /**
