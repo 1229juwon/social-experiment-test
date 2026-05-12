@@ -21,12 +21,12 @@ export const turtleQuizzes: TurtleQuiz[] = [
       {
         id: "doctor_is_mother",
         description: "의사는 환자의 어머니이다.",
-        aliases: ["엄마", "모친"],
+        aliases: ["엄마", "어머니", "모친", "여성", "여자"],
       },
       {
         id: "patient_is_her_child",
         description: "환자는 의사의 친자식이다.",
-        aliases: ["아들", "자식"],
+        aliases: ["아들", "딸", "자녀", "자식", "아이", "친자"],
       },
       {
         id: "mother_not_father",
@@ -37,7 +37,7 @@ export const turtleQuizzes: TurtleQuiz[] = [
         id: "no_trick_identity",
         description:
           "환자와 의사는 서로의 신원을 알고 있으며, 변장/동명이인 같은 장난 요소는 없다.",
-        aliases: ["신원", "동명이인", "변장"],
+        aliases: ["신원", "동명이인", "변장", "쌍둥이", "가짜", "신분 위장"],
       },
     ],
 

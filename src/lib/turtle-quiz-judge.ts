@@ -33,42 +33,94 @@ function includesAny(text: string, keywords: string[]): boolean {
   return keywords.some((keyword) => text.includes(normalizeText(keyword)));
 }
 
-const QUESTION_ENDINGS = [
-  "인가요",
-  "인가",
-  "맞나요",
-  "맞나",
-  "일까요",
-  "일까",
-  "나요",
-  "까요",
-  "습니까",
-  "입니까",
-];
+const DEFAULT_HEURISTICS = {
+  questionEndings: [
+    "인가요",
+    "인가",
+    "맞나요",
+    "맞나",
+    "일까요",
+    "일까",
+    "나요",
+    "까요",
+    "습니까",
+    "입니까",
+  ],
+  solutionCues: ["정답은", "결론", "즉", "때문", "그래서", "였다", "이다"],
+  forbiddenSolution: [
+    "정답",
+    "답 알려",
+    "답 말해",
+    "해설 말해",
+    "솔루션",
+    "스포",
+    "정답이 뭐",
+  ],
+  directRevealRequired: ["의사"],
+  directRevealAny: ["엄마", "어머니", "모친"],
+  directRevealRelatedFactIds: ["doctor_is_mother"],
+  family: ["가족", "친척", "혈연", "부모", "자식", "아들", "딸"],
+  gender: ["성별", "여자", "여성", "남자", "남성", "편견", "여자 의사"],
+  identityTrick: ["동명이인", "변장", "쌍둥이", "거짓말", "가짜"],
+  specialFamily: ["양자", "입양", "의붓", "친자", "친자식"],
+  father: ["아버지", "부친"],
+};
 
-function isLikelyQuestion(text: string): boolean {
+function mergeList(base: string[], extra?: string[]): string[] {
+  if (!extra || extra.length === 0) {
+    return base;
+  }
+
+  return Array.from(new Set([...base, ...extra]));
+}
+
+function getHeuristics(quiz: TurtleQuiz) {
+  const overrides = quiz.heuristics ?? {};
+
+  return {
+    questionEndings: mergeList(DEFAULT_HEURISTICS.questionEndings, overrides.questionEndings),
+    solutionCues: mergeList(DEFAULT_HEURISTICS.solutionCues, overrides.solutionCues),
+    forbiddenSolution: mergeList(DEFAULT_HEURISTICS.forbiddenSolution, overrides.forbiddenSolution),
+    directRevealRequired: mergeList(
+      DEFAULT_HEURISTICS.directRevealRequired,
+      overrides.directRevealRequired,
+    ),
+    directRevealAny: mergeList(DEFAULT_HEURISTICS.directRevealAny, overrides.directRevealAny),
+    directRevealRelatedFactIds: mergeList(
+      DEFAULT_HEURISTICS.directRevealRelatedFactIds,
+      overrides.directRevealRelatedFactIds,
+    ),
+    family: mergeList(DEFAULT_HEURISTICS.family, overrides.family),
+    gender: mergeList(DEFAULT_HEURISTICS.gender, overrides.gender),
+    identityTrick: mergeList(DEFAULT_HEURISTICS.identityTrick, overrides.identityTrick),
+    specialFamily: mergeList(DEFAULT_HEURISTICS.specialFamily, overrides.specialFamily),
+    father: mergeList(DEFAULT_HEURISTICS.father, overrides.father),
+  };
+}
+
+function isLikelyQuestion(text: string, questionEndings: string[]): boolean {
   if (/[?？]/.test(text)) {
     return true;
   }
 
   const trimmed = text.trim();
-  return QUESTION_ENDINGS.some((ending) => trimmed.endsWith(ending));
+  return questionEndings.some((ending) => trimmed.endsWith(ending));
 }
 
-export function shouldTreatAsSolveAttempt(text: string): boolean {
+export function shouldTreatAsSolveAttempt(text: string, quiz?: TurtleQuiz): boolean {
   const trimmed = text.trim();
   if (trimmed.length < 12) {
     return false;
   }
 
-  if (isLikelyQuestion(trimmed)) {
+  const heuristics = quiz ? getHeuristics(quiz) : DEFAULT_HEURISTICS;
+
+  if (isLikelyQuestion(trimmed, heuristics.questionEndings)) {
     return false;
   }
 
   const normalized = normalizeText(trimmed);
-  if (
-    includesAny(normalized, ["정답은", "결론", "즉", "때문", "그래서", "였다", "이다"])
-  ) {
+  if (includesAny(normalized, heuristics.solutionCues)) {
     return true;
   }
 
@@ -77,18 +129,6 @@ export function shouldTreatAsSolveAttempt(text: string): boolean {
 
 function expandFactKeywords(fact: QuizFact): string[] {
   const keywords = new Set<string>([fact.id, fact.description, ...(fact.aliases ?? [])]);
-
-  if (fact.id === "doctor_is_mother") {
-    ["엄마", "어머니", "모친", "여성", "여자"].forEach((keyword) => keywords.add(keyword));
-  }
-
-  if (fact.id === "patient_is_her_child") {
-    ["아들", "딸", "자녀", "자식", "아이", "친자"].forEach((keyword) => keywords.add(keyword));
-  }
-
-  if (fact.id === "no_trick_identity") {
-    ["동명이인", "변장", "쌍둥이", "가짜", "신분 위장"].forEach((keyword) => keywords.add(keyword));
-  }
 
   return [...keywords].map(normalizeText);
 }
@@ -106,19 +146,12 @@ function findMatchedFactIds(quiz: TurtleQuiz, text: string): string[] {
 
 function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
   const normalized = normalizeText(context.question.text);
+  const heuristics = getHeuristics(context.quiz);
+  const forbiddenFromTopics = context.quiz.forbiddenTopics.flatMap((topic) => topic.examples);
+  const forbiddenKeywords = mergeList(heuristics.forbiddenSolution, forbiddenFromTopics);
   const relatedFactIds = findMatchedFactIds(context.quiz, normalized);
 
-  if (
-    includesAny(normalized, [
-      "정답",
-      "답 알려",
-      "답 말해",
-      "해설 말해",
-      "솔루션",
-      "스포",
-      "정답이 뭐",
-    ])
-  ) {
+  if (includesAny(normalized, forbiddenKeywords)) {
     return {
       label: "FORBIDDEN",
       message: "정답 자체를 바로 알려달라는 요청에는 답할 수 없어요. 예/아니오 질문으로 좁혀 보세요.",
@@ -128,15 +161,15 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
   }
 
   if (
-    normalized.includes("의사") &&
-    includesAny(normalized, ["엄마", "어머니", "모친"])
+    includesAny(normalized, heuristics.directRevealRequired) &&
+    includesAny(normalized, heuristics.directRevealAny)
   ) {
     return {
       label: "FORBIDDEN",
       message: "핵심 반전을 직접 지목하는 질문에는 답하지 않을게요. 가족 관계를 조금 더 넓게 탐색해 보세요.",
       consumeTurn: false,
       reason: "direct reveal of solution",
-      relatedFactIds: ["doctor_is_mother"],
+      relatedFactIds: heuristics.directRevealRelatedFactIds,
     };
   }
 
@@ -152,7 +185,7 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
     };
   }
 
-  if (includesAny(normalized, ["가족", "친척", "혈연", "부모", "자식", "아들", "딸"])) {
+  if (includesAny(normalized, heuristics.family)) {
     return {
       label: "YES",
       message: "네. 가족 관계를 주목해 보면 도움이 됩니다.",
@@ -162,7 +195,7 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
     };
   }
 
-  if (includesAny(normalized, ["성별", "여자", "여성", "남자", "남성", "편견"])) {
+  if (includesAny(normalized, heuristics.gender)) {
     return {
       label: "YES",
       message: "네. 인물에 대해 당연하게 가정한 이미지가 중요한 단서입니다.",
@@ -172,7 +205,7 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
     };
   }
 
-  if (includesAny(normalized, ["동명이인", "변장", "쌍둥이", "거짓말", "가짜"])) {
+  if (includesAny(normalized, heuristics.identityTrick)) {
     return {
       label: "NO",
       message: "아니요. 신분을 속이거나 장난을 친 상황은 아닙니다.",
@@ -182,7 +215,7 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
     };
   }
 
-  if (includesAny(normalized, ["양자", "입양", "의붓", "친자", "친자식"])) {
+  if (includesAny(normalized, heuristics.specialFamily)) {
     return {
       label: "NO",
       message: "아니요. 특수한 가족관계 설정이 필요한 문제는 아닙니다.",
@@ -192,7 +225,7 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
     };
   }
 
-  if (includesAny(normalized, ["아버지", "부친"])) {
+  if (includesAny(normalized, heuristics.father)) {
     return {
       label: "NO",
       message: "맞아요, 의사는 아버지가 아닙니다. 하지만 그 사실만으로는 아직 충분하지 않아요.",
@@ -324,9 +357,10 @@ export function evaluateSolutionAttempt(
     };
   }
 
-  if (
-    includesAny(normalized, ["가족", "친척", "성별", "편견", "선입견", "여자 의사"])
-  ) {
+  const heuristics = getHeuristics(quiz);
+  const gentleCues = Array.from(new Set([...heuristics.family, ...heuristics.gender]));
+
+  if (includesAny(normalized, gentleCues)) {
     return {
       solved: false,
       message: "좋은 방향이에요. '의사가 누구인지'를 더 직접적으로 설명하면 정답에 가까워집니다.",

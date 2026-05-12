@@ -32,6 +32,9 @@ export interface TurtleQuiz {
 
   /** 정답 판정용 키워드 또는 조건 */
   solveConditions: SolveCondition[];
+
+  /** 판정용 휴리스틱 키워드(옵션) */
+  heuristics?: TurtleQuizHeuristics;
 }
 
 export interface QuizFact {
@@ -44,6 +47,20 @@ export interface ForbiddenTopic {
   id: string;
   description: string;
   examples: string[];
+}
+
+export interface TurtleQuizHeuristics {
+  questionEndings?: string[];
+  solutionCues?: string[];
+  forbiddenSolution?: string[];
+  directRevealRequired?: string[];
+  directRevealAny?: string[];
+  directRevealRelatedFactIds?: string[];
+  family?: string[];
+  gender?: string[];
+  identityTrick?: string[];
+  specialFamily?: string[];
+  father?: string[];
 }
 
 export interface Hint {

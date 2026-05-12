@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (body.action === "ask") {
       const question = typeof body.question === "string" ? body.question.trim() : "";
 
-      if (shouldTreatAsSolveAttempt(question)) {
+      if (shouldTreatAsSolveAttempt(question, quiz)) {
         const solveResult = evaluateSolutionAttempt(quiz, session, question);
 
         return NextResponse.json({
