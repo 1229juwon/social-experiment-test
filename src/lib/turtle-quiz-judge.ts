@@ -1,4 +1,4 @@
-import { createOpenRouterClient, OPENROUTER_MODEL } from "@/lib/ai/openRouter";
+import { sendChatCompletion } from "@/lib/ai/openRouter";
 import {
   buildJudgePrompt,
   type AiJudgeOutput,
@@ -253,20 +253,13 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
   };
 }
 
-async function judgeWithOpenRouter(context: JudgeContext): Promise<JudgeResult> {
-  const openRouter = createOpenRouterClient();
-  const response = await openRouter.chat.send({
-    chatRequest: {
-      messages: [
-        {
-          role: "system",
-          content: buildJudgePrompt(context),
-        },
-      ],
-      model: OPENROUTER_MODEL,
-      temperature: 0.2,
-    },
-  });
+async function judgeWithNvidia(context: JudgeContext): Promise<JudgeResult> {
+  const response = await sendChatCompletion(
+    [
+      { role: "system", content: buildJudgePrompt(context) },
+    ],
+    { temperature: 0.2 },
+  );
 
   const content = response.choices?.[0]?.message?.content ?? "";
   const rawText = typeof content === "string" ? content : JSON.stringify(content);
@@ -289,7 +282,7 @@ async function judgeWithOpenRouter(context: JudgeContext): Promise<JudgeResult> 
     relatedFactIds: Array.isArray(payload.relatedFactIds)
       ? payload.relatedFactIds.filter((item): item is string => typeof item === "string")
       : undefined,
-    reason: typeof payload.reason === "string" ? payload.reason : "openrouter judge",
+    reason: typeof payload.reason === "string" ? payload.reason : "nvidia judge",
     consumeTurn,
   };
 }
@@ -298,7 +291,7 @@ export function createTurtleQuizJudge(): QuizJudge {
   return {
     async judge(context) {
       try {
-        return await judgeWithOpenRouter(context);
+        return await judgeWithNvidia(context);
       } catch (error) {
         if (error instanceof Error) {
           console.warn("Falling back to heuristic turtle quiz judge:", error.message);
