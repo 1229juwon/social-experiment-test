@@ -1,4 +1,4 @@
-import { createOpenRouterClient, OPENROUTER_MODEL } from "./openRouter";
+import { sendChatCompletion } from "./openRouter";
 import {
   getAxisLabel,
   getProfileDescription,
@@ -102,8 +102,6 @@ function buildFallbackAnalysis(result: TestResult): AIAnalysis {
 }
 
 export async function generateAISummary(result: TestResult): Promise<AIAnalysis> {
-  const openRouter = createOpenRouterClient();
-
   const selectionLines = result.selections?.length
     ? result.selections
         .map((item, index) => {
@@ -171,18 +169,12 @@ ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.perc
 - keyFindings / detailed는 2~4개 항목
 - 모든 해석은 실제 선택 기록을 근거로 작성할 것. 근거 없는 일반론 금지`;
 
-  const response = await openRouter.chat.send({
-    chatRequest: {
-      messages: [
-        {
-          role: "system",
-          content: prompt,
-        },
-      ],
-      model: OPENROUTER_MODEL,
-      temperature: 0.4,
-    },
-  });
+  const response = await sendChatCompletion(
+    [
+      { role: "system", content: prompt },
+    ],
+    { temperature: 0.4 },
+  );
 
   const content = response.choices?.[0]?.message?.content ?? "";
   const rawText = typeof content === "string" ? content : JSON.stringify(content);

@@ -20,11 +20,8 @@ npm install
 # PostgreSQL (Neon) connection string
 DATABASE_URL=postgres://...
 
-# OpenRouter API key (server-only recommended)
-OPENROUTER_API_KEY=...
-
-# (Legacy) still supported, but not recommended
-# NEXT_PUBLIC_OPENROUTER_API_KEY=...
+# NVIDIA API key
+NEXT_PUBLIC_NVIDIA_API_KEY=...
 ```
 
 3. Run dev server

@@ -10,5 +10,8 @@
     "prettier.experimentalTernaries": false, // Prettier를 기본 파일 포맷터로 사용하도록 VSCode에 지시
     "json.schemaDownload.enable": false,
     "window.zoomLevel": 1.5,
-    "git.terminalAuthentication": false
+    "git.terminalAuthentication": false,
+    "chat.tools.terminal.autoApprove": {
+        "Test-Path": true
+    }
 }

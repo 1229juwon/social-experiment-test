@@ -39,7 +39,7 @@ export function AISummary({ result }: AISummaryProps) {
             <span>🤖</span> AI 분석 요약
           </CardTitle>
           <CardDescription className="mt-2">
-            OpenRouter AI가 당신의 테스트 결과를 분석해 핵심 특성을 정리해줍니다.
+            AI가 당신의 테스트 결과를 분석해 핵심 특성을 정리해줍니다.
           </CardDescription>
         </div>
       </div>
