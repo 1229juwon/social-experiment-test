@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
@@ -15,6 +16,10 @@ import {
   type SelectedAnswer,
 } from "../_lib/result";
 import { buildNarrativeProfile } from "../_lib/narrative";
+
+/* ─────────────────────────────────────────────
+   Types
+   ───────────────────────────────────────────── */
 
 type ResultsSectionProps = {
   experiment: Experiment;
@@ -39,36 +44,18 @@ const axisTone: Record<MoralAxis, "blue" | "green" | "amber"> = {
   sanctity: "amber",
 };
 
+/* ─────────────────────────────────────────────
+   Helpers
+   ───────────────────────────────────────────── */
+
 function formatDominanceLabel(topPercent: number, gap: number) {
   if (topPercent >= 60 && gap >= 18) return "뚜렷한 성향";
   if (gap <= 8) return "균형형";
   return "혼합형";
 }
 
-function getSortedByPercent(items: Array<{ axis: MoralAxis; percent: number; score: number }>) {
+function getSortedByPercent<T extends { axis: MoralAxis; percent: number; score: number }>(items: T[]): T[] {
   return [...items].sort((a, b) => b.percent - a.percent || b.score - a.score);
-}
-
-function AxisScoreBars({ items, loading }: { items: DisplayAxis[]; loading: boolean }) {
-  return (
-    <div className="mt-6 space-y-3">
-      {items.map((item) => (
-        <div key={item.axis}>
-          <div className="mb-1 flex items-center justify-between text-sm font-medium">
-            <span>{getAxisLabel(item.axis)}</span>
-            <span className="tabular-nums">{item.percent}%</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${item.percent}%` }} />
-          </div>
-          <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-            <span>{item.score}점 누적</span>
-            {item.interpretation && !loading ? <span>{item.interpretation}</span> : <span />}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function buildFallbackInsightLines(result: ExperimentResult) {
@@ -93,6 +80,32 @@ function buildFallbackInsightLines(result: ExperimentResult) {
   return lines;
 }
 
+/* ─────────────────────────────────────────────
+   Shared sub‑components
+   ───────────────────────────────────────────── */
+
+function AxisScoreBars({ items }: { items: DisplayAxis[] }) {
+  return (
+    <div className="mt-3 space-y-3">
+      {items.map((item) => (
+        <div key={item.axis}>
+          <div className="mb-1 flex items-center justify-between text-sm font-medium">
+            <span>{getAxisLabel(item.axis)}</span>
+            <span className="tabular-nums">{item.percent}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-line">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${item.percent}%` }} />
+          </div>
+          <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
+            <span>{item.score}점 누적</span>
+            {item.interpretation ? <span>{item.interpretation}</span> : <span />}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function AnswerBreakdown({ answers }: { answers: SelectedAnswer[] }) {
   return (
     <div className="mt-4 grid gap-3">
@@ -102,10 +115,8 @@ function AnswerBreakdown({ answers }: { answers: SelectedAnswer[] }) {
             <Badge tone="gray">문항 {index + 1}</Badge>
             <p className="text-sm font-semibold text-foreground">{answer.questionTitle}</p>
           </div>
-
           <p className="mt-2 text-sm font-semibold text-foreground">{answer.choiceTitle}</p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{answer.choiceDetail}</p>
-
           <div className="mt-3 flex flex-wrap gap-2">
             {(Object.keys(axisTone) as MoralAxis[]).map((axis) => (
               <Badge key={axis} tone={axisTone[axis]}>
@@ -119,6 +130,42 @@ function AnswerBreakdown({ answers }: { answers: SelectedAnswer[] }) {
   );
 }
 
+/* ─────────────────────────────────────────────
+   Collapsible section wrapper
+   ───────────────────────────────────────────── */
+
+function CollapsibleSection({
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[20px] border border-line bg-surface shadow-sm">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-primary-soft/20"
+      >
+        <span className="text-sm font-semibold text-foreground">{title}</span>
+        <span className={`text-sm text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}>
+          ▾
+        </span>
+      </button>
+      {open && <div className="px-5 pb-5">{children}</div>}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   Main component
+   ───────────────────────────────────────────── */
+
 export function ResultsSection({
   experiment,
   result,
@@ -130,6 +177,7 @@ export function ResultsSection({
   const isAiReady = Boolean(aiAnalysis && !aiLoading && !aiError);
   const narrativeFallback = buildNarrativeProfile(experiment.id, result.selectedAnswers);
 
+  /* ── computed data ─────────────────────── */
   const displayPercentages: DisplayAxis[] = result.percentages.map((item) => {
     const aiAxis = aiAnalysis?.axisInsights.find((insight) => insight.axis === item.axis);
     return {
@@ -160,31 +208,67 @@ export function ResultsSection({
       ? aiAnalysis.recommendation
       : "상반된 유형의 테스트를 추가로 진행해 판단 기준의 일관성을 비교해 보세요.";
 
+  /* ── hero block ────────────────────────── */
+  const profileName = isAiReady
+    ? aiAnalysis!.coreDiscovery.profileName
+    : narrativeFallback?.profileName ?? `${getAxisLabel(result.topAxis)} 중심형`;
+
+  const heroHeadline = isAiReady
+    ? aiAnalysis!.coreDiscovery.headline
+    : dominanceLabel;
+
+  const heroSummary = isAiReady
+    ? aiAnalysis!.coreDiscovery.summary
+    : aiLoading
+      ? ""
+      : narrativeFallback?.summary ?? getProfileDescription(result.topAxis);
+
+  const keyFindings = isAiReady
+    ? aiAnalysis!.coreDiscovery.keyFindings
+    : !aiLoading
+      ? narrativeFallback?.keyFindings ?? []
+      : [];
+
+  const heroBadgeTone: "blue" | "green" | "amber" = dominanceLabel === "뚜렷한 성향" ? "blue" : dominanceLabel === "균형형" ? "green" : "amber";
+
+  /* ── axes (Layer 2) ────────────────────── */
+  const sortedAxes = sorted.filter((a) => a.score > 0);
+  const top3 = sortedAxes.slice(0, 3);
+  const restAxes = sortedAxes.slice(3);
+  const [showAllAxes, setShowAllAxes] = useState(false);
+
+  /* ── deep analysis (Layer 3) ───────────── */
+  const [showDeep, setShowDeep] = useState(false);
+
+  /* ── ui state───────────────────────────── */
+  const heroProfileBadge = narrativeFallback?.badgeLabel ?? dominanceLabel;
+
   return (
-    <section className="mt-6 space-y-4">
+    <section className="mt-6 space-y-5">
+      {/*
+        ═══════════════════════════════════════
+        LAYER 1 — HERO (always visible)
+        ═══════════════════════════════════════
+      */}
       <Card>
-        <Badge tone="amber">핵심 발견</Badge>
-        <CardTitle className="mt-3">
-          {isAiReady
-            ? aiAnalysis!.coreDiscovery.profileName
-            : narrativeFallback?.profileName ?? "AI가 핵심 발견을 정리하고 있어요"}
-        </CardTitle>
-        <p className="mt-2 text-sm font-semibold text-foreground">
-          {isAiReady
-            ? aiAnalysis!.coreDiscovery.headline
-            : aiLoading
-              ? "분석 중"
-              : dominanceLabel}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={heroBadgeTone}>{heroProfileBadge}</Badge>
+          <Badge tone="amber" className="hidden sm:inline-flex">
+            {getAxisLabel(result.topAxis)}
+          </Badge>
+        </div>
+
+        <CardTitle className="mt-3">{profileName}</CardTitle>
+
+        {heroHeadline && (
+          <p className="mt-1 text-sm font-semibold text-primary-strong">{heroHeadline}</p>
+        )}
 
         <CardDescription className="mt-2 text-[0.96rem] leading-7 text-foreground">
-          {isAiReady
-            ? aiAnalysis!.coreDiscovery.summary
-            : aiLoading
-              ? "AI가 선택 기록을 바탕으로 핵심 발견을 생성하고 있어요..."
-              : narrativeFallback?.summary ?? getProfileDescription(result.topAxis)}
+          {heroSummary}
         </CardDescription>
 
+        {/* AI loading indicator — subtle, in‑line */}
         {aiLoading && (
           <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1.5">
             <span className="h-2 w-2 animate-bounce rounded-full bg-primary" />
@@ -200,24 +284,21 @@ export function ResultsSection({
           </div>
         )}
 
-        {aiError && <p className="mt-2 text-sm text-danger">AI 분석 오류: {aiError}</p>}
+        {/* AI error — compact */}
+        {aiError && (
+          <p className="mt-2 text-sm text-danger">AI 분석 오류: {aiError}</p>
+        )}
 
-        {isAiReady && aiAnalysis!.coreDiscovery.keyFindings.length > 0 && (
+        {/* Key findings */}
+        {keyFindings.length > 0 && (
           <ul className="mt-4 space-y-2 text-sm leading-6 text-foreground">
-            {aiAnalysis!.coreDiscovery.keyFindings.slice(0, 4).map((line, index) => (
+            {keyFindings.slice(0, 4).map((line, index) => (
               <li key={`${index}-${line}`}>• {line}</li>
             ))}
           </ul>
         )}
 
-        {!isAiReady && !aiLoading && narrativeFallback?.keyFindings?.length ? (
-          <ul className="mt-4 space-y-2 text-sm leading-6 text-foreground">
-            {narrativeFallback.keyFindings.slice(0, 4).map((line, index) => (
-              <li key={`${index}-${line}`}>• {line}</li>
-            ))}
-          </ul>
-        ) : null}
-
+        {/* Tension + philosopher — only in AI‑ready or fallback narrative, shown inline */}
         {isAiReady && aiAnalysis!.coreDiscovery.tension.length > 0 && (
           <div className="mt-5 rounded-[16px] border border-line bg-surface p-4">
             <p className="text-sm font-semibold text-foreground">내재된 긴장</p>
@@ -226,7 +307,6 @@ export function ResultsSection({
             </p>
           </div>
         )}
-
         {!isAiReady && !aiLoading && narrativeFallback?.tensionTitle && narrativeFallback.tensionBody && (
           <div className="mt-5 rounded-[16px] border border-line bg-surface p-4">
             <p className="text-sm font-semibold text-foreground">{narrativeFallback.tensionTitle}</p>
@@ -240,7 +320,6 @@ export function ResultsSection({
             <p className="mt-2 text-sm leading-6 text-foreground">{aiAnalysis!.coreDiscovery.philosopher}</p>
           </div>
         )}
-
         {!isAiReady && !aiLoading && narrativeFallback?.philosopherTitle && narrativeFallback.philosopherBody && (
           <div className="mt-4 rounded-[16px] border border-line bg-primary-soft/40 p-4">
             <p className="text-sm font-semibold text-primary-strong">{narrativeFallback.philosopherTitle}</p>
@@ -258,113 +337,133 @@ export function ResultsSection({
         )}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card>
-          <Badge tone="green">AI 해석</Badge>
-          <CardTitle className="mt-3">선택의 패턴을 이렇게 읽을 수 있어요</CardTitle>
+      {/*
+        ═══════════════════════════════════════
+        LAYER 2 — AXES DETAIL (collapsible)
+        ═══════════════════════════════════════
+      */}
+      <CollapsibleSection
+        title="축 점수 자세히 보기"
+        open={showAllAxes || sortedAxes.length <= 3} /* auto‑open if 3 or fewer */
+        onToggle={() => setShowAllAxes((p) => !p)}
+      >
+        {/* Top 3 */}
+        <p className="text-sm font-semibold text-foreground">
+          상위 기준
+        </p>
+        <AxisScoreBars items={top3} />
 
-          <CardDescription className="mt-2 text-[0.96rem] leading-7 text-foreground">
-            {aiLoading
-              ? "AI가 해석을 구성하고 있어요..."
-              : isAiReady
-                ? "아래 내용은 점수만이 아니라 선택 기록의 맥락을 함께 반영한 해석입니다."
-                : "AI가 준비되지 않아 기본 해석으로 표시합니다."}
-          </CardDescription>
+        {/* Remaining axes — hidden behind a second toggle */}
+        {restAxes.length > 0 && !showAllAxes && (
+          <button
+            type="button"
+            onClick={() => setShowAllAxes(true)}
+            className="mt-3 text-sm font-medium text-primary-strong hover:underline"
+          >
+            + 다른 축 {restAxes.length}개 더 보기
+          </button>
+        )}
 
-          {!aiLoading && insightLines.length > 0 && (
-            <ul className="mt-4 space-y-1 text-sm leading-6 text-foreground">
-              {insightLines.slice(0, 4).map((detail, index) => (
-                <li key={`${detail}-${index}`}>• {detail}</li>
-              ))}
-            </ul>
-          )}
+        {showAllAxes && restAxes.length > 0 && (
+          <>
+            <hr className="my-4 border-line" />
+            <p className="text-sm font-semibold text-muted-foreground">다른 기준</p>
+            <AxisScoreBars items={restAxes} />
+          </>
+        )}
+      </CollapsibleSection>
 
-          {!aiLoading && (
+      {/*
+        ═══════════════════════════════════════
+        LAYER 3 — DEEP ANALYSIS (collapsible)
+        ═══════════════════════════════════════
+      */}
+      <CollapsibleSection
+        title="AI 분석 보기"
+        open={showDeep}
+        onToggle={() => setShowDeep((p) => !p)}
+      >
+        {aiLoading && (
+          <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+            <span className="h-2 w-2 animate-bounce rounded-full bg-primary" />
+            <span
+              className="h-2 w-2 animate-bounce rounded-full bg-primary"
+              style={{ animationDelay: "0.15s" }}
+            />
+            <span
+              className="h-2 w-2 animate-bounce rounded-full bg-primary"
+              style={{ animationDelay: "0.3s" }}
+            />
+            AI가 분석 결과를 준비하고 있어요...
+          </div>
+        )}
+
+        {!aiLoading && (
+          <>
+            {/* Insight lines */}
+            {insightLines.length > 0 && (
+              <>
+                <p className="text-sm font-semibold text-foreground">선택 해석</p>
+                <ul className="mt-2 space-y-1 text-sm leading-6 text-foreground">
+                  {insightLines.slice(0, 4).map((detail, index) => (
+                    <li key={`${detail}-${index}`}>• {detail}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {/* Decision style + recommendation */}
             <div className="mt-5 rounded-[16px] border border-line bg-primary-soft/40 p-4">
               <p className="text-sm font-semibold text-primary-strong">의사결정 스타일</p>
               <p className="mt-2 text-sm leading-6 text-foreground">{decisionStyle}</p>
               <p className="mt-4 text-sm font-semibold text-primary-strong">추천</p>
               <p className="mt-2 text-sm leading-6 text-foreground">{recommendation}</p>
             </div>
-          )}
-        </Card>
 
-        <Card>
-          <CardTitle>다음 액션</CardTitle>
-          <CardDescription>다른 유형 테스트를 진행해서 상황별 판단 차이를 비교해 보세요.</CardDescription>
-          <div className="mt-5 grid gap-2">
-            <Button onClick={onReset}>같은 테스트 다시하기</Button>
-            <Link href="/experiments">
-              <Button variant="secondary" className="w-full">
-                다른 유형 선택
-              </Button>
-            </Link>
-            <Link href="/">
-              <Button variant="ghost" className="w-full">
-                홈으로 이동
-              </Button>
-            </Link>
-          </div>
-        </Card>
-      </div>
-
-      <Card>
-        <Badge tone="green">결과 요약</Badge>
-        <CardTitle className="mt-3">{getAxisLabel(result.topAxis)} 경향이 상대적으로 높아요</CardTitle>
-        <p className="mt-2 text-sm font-semibold text-foreground">
-          {dominanceLabel}
-          {top ? ` • ${getAxisLabel(top.axis)} ${top.percent}%` : ""}
-          {second ? ` · ${getAxisLabel(second.axis)} ${second.percent}%` : ""}
-        </p>
-
-        <CardDescription className="mt-2 text-[0.96rem] leading-7 text-foreground">
-          {aiLoading
-            ? "AI가 결과 요약을 정리하고 있어요..."
-            : getProfileDescription(result.topAxis)}
-        </CardDescription>
-
-        {isAiReady ? (
-          <div className="mt-5 grid gap-3">
-            {displayPercentages.map((item) => (
-              <div key={item.axis} className="rounded-[16px] border border-line bg-surface p-4">
-                <div className="flex items-center justify-between text-sm font-semibold text-foreground">
-                  <span>{getAxisLabel(item.axis)}</span>
-                  <span className="tabular-nums">{item.percent}%</span>
+            {/* Fallback: answer breakdown when AI is not ready */}
+            {!isAiReady && (
+              <div className="mt-5">
+                <hr className="mb-4 border-line" />
+                <p className="text-sm font-semibold text-foreground">문항별 선택과 점수 기여도</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  AI 분석이 준비되지 않았을 때 기본으로 제공되는 선택 근거입니다.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(Object.keys(axisTone) as MoralAxis[]).map((axis) => (
+                    <Badge key={axis} tone={axisTone[axis]}>
+                      {getAxisLabel(axis)} {result.axisScore[axis]}점
+                    </Badge>
+                  ))}
                 </div>
-                {item.interpretation ? (
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.interpretation}</p>
-                ) : (
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {getAxisLabel(item.axis)} 관점이 {item.percent}% 수준으로 반영되었습니다.
-                  </p>
-                )}
+                <AnswerBreakdown answers={result.selectedAnswers} />
               </div>
-            ))}
-          </div>
-        ) : (
-          <AxisScoreBars items={displayPercentages} loading={aiLoading} />
+            )}
+          </>
         )}
+      </CollapsibleSection>
+
+      {/*
+        ═══════════════════════════════════════
+        ACTIONS (always visible)
+        ═══════════════════════════════════════
+      */}
+      <Card>
+        <CardTitle>다음 액션</CardTitle>
+        <CardDescription>다른 유형 테스트를 진행해서 상황별 판단 차이를 비교해 보세요.</CardDescription>
+        <div className="mt-5 grid gap-2 sm:grid-cols-3">
+          <Button onClick={onReset}>같은 테스트 다시하기</Button>
+          <Link href="/experiments">
+            <Button variant="secondary" className="w-full">
+              다른 유형 선택
+            </Button>
+          </Link>
+          <Link href="/">
+            <Button variant="ghost" className="w-full">
+              홈으로 이동
+            </Button>
+          </Link>
+        </div>
       </Card>
-
-      {!isAiReady && !aiLoading && (
-        <Card>
-          <Badge tone="blue">선택 근거</Badge>
-          <CardTitle className="mt-3">문항별 선택과 점수 기여도</CardTitle>
-          <CardDescription className="mt-2">
-            AI 분석이 준비되지 않은 경우를 위해, 최소한의 기준으로 선택 근거를 함께 제공합니다.
-          </CardDescription>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {(Object.keys(axisTone) as MoralAxis[]).map((axis) => (
-              <Badge key={axis} tone={axisTone[axis]}>
-                {getAxisLabel(axis)} {result.axisScore[axis]}점
-              </Badge>
-            ))}
-          </div>
-
-          <AnswerBreakdown answers={result.selectedAnswers} />
-        </Card>
-      )}
     </section>
   );
 }
