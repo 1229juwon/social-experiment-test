@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTurtleQuizById } from "@/lib/turtle-quizzes";
-import {
-  createTurtleQuizJudge,
-  evaluateSolutionAttempt,
-  shouldTreatAsSolveAttempt,
-} from "@/lib/turtle-quiz-judge";
+import { createTurtleQuizJudge, evaluateSolutionAttempt } from "@/lib/turtle-quiz-judge";
 import { restoreQuizSession, TurtleQuizEngine } from "@/lib/turtle-quiz";
 
 export const runtime = "nodejs";
@@ -37,6 +33,14 @@ function getQuizOrResponse(quizId?: string) {
   return quiz;
 }
 
+/** reason/source는 관리자용이므로 응답에서 제외한다(reason에 진상이 언급될 수 있음). */
+function omitInternal<T extends { reason?: string; source?: string }>(value: T): Omit<T, "reason" | "source"> {
+  const copy: Partial<T> = { ...value };
+  delete copy.reason;
+  delete copy.source;
+  return copy as Omit<T, "reason" | "source">;
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as AskRequestBody | SolveRequestBody;
@@ -50,32 +54,16 @@ export async function POST(request: Request) {
     const session = restoreQuizSession(body.session, quiz.id);
 
     if (body.action === "ask") {
-      const question = typeof body.question === "string" ? body.question.trim() : "";
-
-      if (shouldTreatAsSolveAttempt(question, quiz)) {
-        const solveResult = evaluateSolutionAttempt(quiz, session, question);
-
-        return NextResponse.json({
-          session: solveResult.session,
-          result: {
-            label: solveResult.solved ? "YES" : "AMBIGUOUS",
-            message: solveResult.message,
-            relatedFactIds: solveResult.matchedFactIds,
-          },
-          treatedAsSolve: true,
-          solved: solveResult.solved,
-        });
-      }
-
+      const question = typeof body.question === "string" ? body.question : "";
       const engine = new TurtleQuizEngine(createTurtleQuizJudge());
-      const result = await engine.ask(quiz, session, question);
-      return NextResponse.json(result);
+      const { session: nextSession, result } = await engine.ask(quiz, session, question);
+      return NextResponse.json({ session: nextSession, result: omitInternal(result) });
     }
 
     if (body.action === "solve") {
       const attempt = typeof body.attempt === "string" ? body.attempt : "";
-      const result = evaluateSolutionAttempt(quiz, session, attempt);
-      return NextResponse.json(result);
+      const result = await evaluateSolutionAttempt(quiz, session, attempt);
+      return NextResponse.json(omitInternal(result));
     }
 
     return NextResponse.json({ error: "Unsupported action" }, { status: 400 });

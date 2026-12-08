@@ -8,6 +8,8 @@
      AI_MODEL        기본 Qwen3.6-35B-A3B
      AI_TIMEOUT_MS   요청당 타임아웃. 기본 30000
      AI_JSON_MODE    "false"면 response_format(json_object)을 보내지 않음
+     AI_MAX_CONCURRENCY  이 프로세스에서 동시에 보내는 요청 수 상한. 기본 1
+                         (현재 서버는 동시 요청이 2건만 돼도 "!!!!…" 반복 같은 깨진 출력을 낸다)
    ───────────────────────────────────────────── */
 
 const DEFAULT_AI_API_URL = "http://ai.sqnt.co.kr:8088/api/chat/completions";
@@ -15,6 +17,7 @@ const DEFAULT_AI_MODEL = "Qwen3.6-35B-A3B";
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_TOKENS = 1_024;
 const MAX_OUTPUT_TOKENS = 8_192;
+const DEFAULT_MAX_CONCURRENCY = 1;
 
 export type ChatRole = "system" | "user" | "assistant";
 
@@ -29,6 +32,7 @@ export type AiErrorKind =
   | "timeout"
   | "network"
   | "empty" // 응답 본문/내용이 비어 있음
+  | "degenerate" // 같은 문자가 반복되는 등 깨진 출력
   | "parse" // JSON 파싱 실패
   | "schema"; // JSON은 맞지만 기대한 구조가 아님
 
@@ -49,6 +53,7 @@ export class AiError extends Error {
       kind === "timeout" ||
       kind === "network" ||
       kind === "empty" ||
+      kind === "degenerate" ||
       kind === "parse" ||
       kind === "schema" ||
       (kind === "http" && (options.status === 429 || (options.status ?? 0) >= 500));
@@ -119,6 +124,33 @@ export function extractJsonPayload(content: string): string {
   return content.trim();
 }
 
+// ── 동시 요청 제한 ─────────────────────────────
+
+let activeRequests = 0;
+const waitQueue: Array<() => void> = [];
+
+function getMaxConcurrency() {
+  return Math.max(1, Number.parseInt(process.env.AI_MAX_CONCURRENCY ?? "", 10) || DEFAULT_MAX_CONCURRENCY);
+}
+
+async function withConcurrencyLimit<T>(run: () => Promise<T>): Promise<T> {
+  if (activeRequests >= getMaxConcurrency()) {
+    await new Promise<void>((resolve) => waitQueue.push(resolve));
+  }
+  activeRequests++;
+  try {
+    return await run();
+  } finally {
+    activeRequests--;
+    waitQueue.shift()?.();
+  }
+}
+
+/** 같은 문자(공백 제외)가 20번 이상 연속되면 깨진 출력으로 본다 */
+function isDegenerate(content: string): boolean {
+  return /(\S)\1{19,}/u.test(content);
+}
+
 function assertMessages(messages: ChatMessage[]) {
   if (messages.length === 0) {
     throw new AiError("config", "messages must not be empty");
@@ -147,9 +179,9 @@ async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promi
     body.response_format = { type: "json_object" };
   }
 
-  let response: Response;
+  let response: { ok: boolean; status: number; text: string };
   try {
-    response = await fetch(config.url, {
+    response = await withConcurrencyLimit(() => fetch(config.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -157,7 +189,11 @@ async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promi
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
-    });
+    }).then(async (res) => {
+      // 본문까지 읽는 동안 슬롯을 점유해야 서버 부하가 실제로 제한된다
+      const text = await res.text().catch(() => "");
+      return { ok: res.ok, status: res.status, text } as const;
+    }));
   } catch (error) {
     if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       throw new AiError("timeout", `AI request timed out after ${timeoutMs}ms`);
@@ -165,7 +201,7 @@ async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promi
     throw new AiError("network", `AI request failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  const rawText = await response.text().catch(() => "");
+  const rawText = response.text;
   if (!response.ok) {
     throw new AiError("http", `AI API error (${response.status})`, { status: response.status, detail: rawText });
   }
@@ -185,6 +221,9 @@ async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promi
   const content = typeof rawContent === "string" ? stripThinking(rawContent) : "";
   if (!content) {
     throw new AiError("empty", "AI API returned empty content", { detail: rawText });
+  }
+  if (isDegenerate(content)) {
+    throw new AiError("degenerate", "AI API returned degenerate (repeated) output", { detail: content });
   }
 
   return { content, model: data.model ?? config.model, usage: data.usage };
