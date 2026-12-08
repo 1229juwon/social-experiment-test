@@ -1,29 +1,14 @@
-import { sendChatCompletion } from "@/lib/ai/chatClient";
+import { completeJson, describeAiError } from "@/lib/ai/chatClient";
 import {
-  buildJudgePrompt,
-  type AiJudgeOutput,
+  buildJudgeMessages,
   type JudgeContext,
+  type JudgeLabel,
   type JudgeResult,
   type QuizFact,
   type QuizJudge,
   type QuizSession,
   type TurtleQuiz,
 } from "./turtle-quiz";
-
-function extractJsonPayload(content: string): string {
-  const fencedMatch = content.match(/```json\s*([\s\S]*?)\s*```/i);
-  if (fencedMatch?.[1]) {
-    return fencedMatch[1].trim();
-  }
-
-  const objectStart = content.indexOf("{");
-  const objectEnd = content.lastIndexOf("}");
-  if (objectStart >= 0 && objectEnd > objectStart) {
-    return content.slice(objectStart, objectEnd + 1);
-  }
-
-  return content.trim();
-}
 
 function normalizeText(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -253,37 +238,51 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
   };
 }
 
+const JUDGE_LABELS = new Set<JudgeLabel>(["YES", "NO", "IRRELEVANT", "AMBIGUOUS", "INVALID", "FORBIDDEN"]);
+
+type ValidatedJudgeOutput = {
+  label: JudgeLabel;
+  message: string;
+  relatedFactIds: string[];
+  reason: string;
+};
+
+function validateJudgeOutput(quiz: TurtleQuiz) {
+  const knownFactIds = new Set(quiz.facts.map((fact) => fact.id));
+
+  return (value: unknown): ValidatedJudgeOutput | null => {
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+
+    const label = typeof record.label === "string" ? record.label.trim().toUpperCase() : "";
+    if (!JUDGE_LABELS.has(label as JudgeLabel)) return null;
+
+    return {
+      label: label as JudgeLabel,
+      message: typeof record.message === "string" ? record.message.trim() : "",
+      relatedFactIds: Array.isArray(record.relatedFactIds)
+        ? record.relatedFactIds.filter((id): id is string => typeof id === "string" && knownFactIds.has(id))
+        : [],
+      reason: typeof record.reason === "string" ? record.reason : "ai judge",
+    };
+  };
+}
+
 async function judgeWithAi(context: JudgeContext): Promise<JudgeResult> {
-  const response = await sendChatCompletion(
-    [
-      { role: "system", content: buildJudgePrompt(context) },
-    ],
-    { temperature: 0.2 },
-  );
+  const { data } = await completeJson(buildJudgeMessages(context), validateJudgeOutput(context.quiz), {
+    temperature: 0.2,
+    maxTokens: 512,
+  });
 
-  const content = response.choices?.[0]?.message?.content ?? "";
-  const rawText = typeof content === "string" ? content : JSON.stringify(content);
-  const payload = JSON.parse(extractJsonPayload(rawText)) as Partial<AiJudgeOutput>;
-
-  const label = payload.label;
-  const validLabels = new Set(["YES", "NO", "IRRELEVANT", "AMBIGUOUS", "INVALID", "FORBIDDEN"]);
-  if (!label || !validLabels.has(label)) {
-    throw new Error("Invalid judge label");
-  }
-
-  const consumeTurn = !["AMBIGUOUS", "INVALID", "FORBIDDEN"].includes(label);
+  const consumeTurn = !["AMBIGUOUS", "INVALID", "FORBIDDEN"].includes(data.label);
 
   return {
-    label,
-    message:
-      typeof payload.message === "string" && payload.message.trim().length > 0
-        ? payload.message.trim()
-        : buildHeuristicJudgeResult(context).message,
-    relatedFactIds: Array.isArray(payload.relatedFactIds)
-      ? payload.relatedFactIds.filter((item): item is string => typeof item === "string")
-      : undefined,
-    reason: typeof payload.reason === "string" ? payload.reason : "ai judge",
+    label: data.label,
+    message: data.message.length > 0 ? data.message : buildHeuristicJudgeResult(context).message,
+    relatedFactIds: data.relatedFactIds.length > 0 ? data.relatedFactIds : undefined,
+    reason: data.reason,
     consumeTurn,
+    source: "ai",
   };
 }
 
@@ -293,11 +292,8 @@ export function createTurtleQuizJudge(): QuizJudge {
       try {
         return await judgeWithAi(context);
       } catch (error) {
-        if (error instanceof Error) {
-          console.warn("Falling back to heuristic turtle quiz judge:", error.message);
-        }
-
-        return buildHeuristicJudgeResult(context);
+        console.warn("Falling back to heuristic turtle quiz judge:", describeAiError(error));
+        return { ...buildHeuristicJudgeResult(context), source: "heuristic" };
       }
     },
   };

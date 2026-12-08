@@ -1,65 +1,265 @@
 /* ─────────────────────────────────────────────
    Self-hosted AI model — OpenAI-compatible chat completions
    Server-only: env vars must NOT use the NEXT_PUBLIC_ prefix.
+
+   env:
+     AI_API_KEY      (필수)
+     AI_API_URL      기본 http://ai.sqnt.co.kr:8088/api/chat/completions
+     AI_MODEL        기본 Qwen3.6-35B-A3B
+     AI_TIMEOUT_MS   요청당 타임아웃. 기본 30000
+     AI_JSON_MODE    "false"면 response_format(json_object)을 보내지 않음
    ───────────────────────────────────────────── */
 
 const DEFAULT_AI_API_URL = "http://ai.sqnt.co.kr:8088/api/chat/completions";
 const DEFAULT_AI_MODEL = "Qwen3.6-35B-A3B";
-const MAX_OUTPUT_TOKENS = 16000;
+const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_TOKENS = 1_024;
+const MAX_OUTPUT_TOKENS = 8_192;
+
+export type ChatRole = "system" | "user" | "assistant";
+
+export type ChatMessage = {
+  role: ChatRole;
+  content: string;
+};
+
+export type AiErrorKind =
+  | "config" // 키 누락, 잘못된 메시지 구성 등 — 재시도해도 소용없음
+  | "http" // 4xx/5xx
+  | "timeout"
+  | "network"
+  | "empty" // 응답 본문/내용이 비어 있음
+  | "parse" // JSON 파싱 실패
+  | "schema"; // JSON은 맞지만 기대한 구조가 아님
+
+export class AiError extends Error {
+  readonly kind: AiErrorKind;
+  readonly status?: number;
+  readonly retryable: boolean;
+  /** 디버깅용 원문(잘라서 보관) */
+  readonly detail?: string;
+
+  constructor(kind: AiErrorKind, message: string, options: { status?: number; detail?: string } = {}) {
+    super(message);
+    this.name = "AiError";
+    this.kind = kind;
+    this.status = options.status;
+    this.detail = options.detail?.slice(0, 2_000);
+    this.retryable =
+      kind === "timeout" ||
+      kind === "network" ||
+      kind === "empty" ||
+      kind === "parse" ||
+      kind === "schema" ||
+      (kind === "http" && (options.status === 429 || (options.status ?? 0) >= 500));
+  }
+}
+
+export type ChatOptions = {
+  temperature?: number;
+  maxTokens?: number;
+  /** 요청 1회당 타임아웃(ms) */
+  timeoutMs?: number;
+  /** 재시도 가능한 오류일 때 추가로 시도할 횟수. 기본 1 */
+  retries?: number;
+  /** OpenAI 호환 response_format: json_object 요청 */
+  jsonMode?: boolean;
+};
+
+export type ChatResult = {
+  content: string;
+  model: string;
+  attempts: number;
+  latencyMs: number;
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+};
 
 function getConfig() {
   return {
     url: process.env.AI_API_URL || DEFAULT_AI_API_URL,
     model: process.env.AI_MODEL || DEFAULT_AI_MODEL,
     apiKey: process.env.AI_API_KEY,
+    timeoutMs: Number.parseInt(process.env.AI_TIMEOUT_MS ?? "", 10) || DEFAULT_TIMEOUT_MS,
+    jsonModeEnabled: process.env.AI_JSON_MODE !== "false",
   };
 }
 
-/** Qwen 계열은 content 안에 <think>…</think> 추론 블록을 넣을 수 있어 제거한다. */
-function stripThinking(content: string): string {
-  return content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+/**
+ * Qwen 계열 추론 블록 제거.
+ * - 완전한 <think>…</think> 블록
+ * - 여는 태그 없이 "…</think>" 로 시작하는 경우(채팅 템플릿이 여는 태그를 프롬프트 쪽에 넣는 경우)
+ */
+export function stripThinking(content: string): string {
+  let text = content.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  const danglingClose = text.search(/<\/think>/i);
+  if (danglingClose >= 0) {
+    text = text.slice(danglingClose + "</think>".length);
+  }
+  // 닫히지 않은 <think> (max_tokens로 잘린 경우) — 이후 내용은 전부 추론이므로 버린다
+  const unclosedOpen = text.search(/<think>/i);
+  if (unclosedOpen >= 0) {
+    text = text.slice(0, unclosedOpen);
+  }
+  return text.trim();
 }
 
-export async function sendChatCompletion(
-  messages: { role: string; content: string }[],
-  options?: { temperature?: number; max_tokens?: number },
-) {
-  const { url, model, apiKey } = getConfig();
-
-  if (!apiKey) {
-    throw new Error("AI_API_KEY not configured");
+/** 응답 텍스트에서 JSON 객체 부분만 추출 */
+export function extractJsonPayload(content: string): string {
+  const fencedMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fencedMatch?.[1]) {
+    return fencedMatch[1].trim();
   }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      stream: false,
-      temperature: options?.temperature ?? 0.4,
-      max_tokens: Math.min(options?.max_tokens ?? MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS),
-      top_p: 0.95,
-    }),
-  });
+  const objectStart = content.indexOf("{");
+  const objectEnd = content.lastIndexOf("}");
+  if (objectStart >= 0 && objectEnd > objectStart) {
+    return content.slice(objectStart, objectEnd + 1);
+  }
 
+  return content.trim();
+}
+
+function assertMessages(messages: ChatMessage[]) {
+  if (messages.length === 0) {
+    throw new AiError("config", "messages must not be empty");
+  }
+  // 현재 서버는 user 메시지가 없으면 400 "No user query found in messages." 를 반환한다.
+  if (!messages.some((message) => message.role === "user" && message.content.trim().length > 0)) {
+    throw new AiError("config", "messages must include a non-empty user message");
+  }
+}
+
+async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promise<Omit<ChatResult, "attempts" | "latencyMs">> {
+  const config = getConfig();
+  if (!config.apiKey) {
+    throw new AiError("config", "AI_API_KEY not configured");
+  }
+
+  const timeoutMs = options.timeoutMs ?? config.timeoutMs;
+  const body: Record<string, unknown> = {
+    model: config.model,
+    messages,
+    stream: false,
+    temperature: options.temperature ?? 0.2,
+    max_tokens: Math.min(options.maxTokens ?? DEFAULT_MAX_TOKENS, MAX_OUTPUT_TOKENS),
+  };
+  if (options.jsonMode && config.jsonModeEnabled) {
+    body.response_format = { type: "json_object" };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(config.url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new AiError("timeout", `AI request timed out after ${timeoutMs}ms`);
+    }
+    throw new AiError("network", `AI request failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  const rawText = await response.text().catch(() => "");
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`AI API error (${response.status}): ${errorText}`);
+    throw new AiError("http", `AI API error (${response.status})`, { status: response.status, detail: rawText });
   }
 
-  const data = (await response.json()) as {
-    choices: { message: { content: string } }[];
+  let data: {
+    model?: string;
+    choices?: { message?: { content?: unknown } }[];
+    usage?: ChatResult["usage"];
   };
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    throw new AiError("parse", "AI API returned a non-JSON body", { detail: rawText });
+  }
 
-  for (const choice of data.choices ?? []) {
-    if (typeof choice.message?.content === "string") {
-      choice.message.content = stripThinking(choice.message.content);
+  const rawContent = data.choices?.[0]?.message?.content;
+  const content = typeof rawContent === "string" ? stripThinking(rawContent) : "";
+  if (!content) {
+    throw new AiError("empty", "AI API returned empty content", { detail: rawText });
+  }
+
+  return { content, model: data.model ?? config.model, usage: data.usage };
+}
+
+async function withRetries<T>(retries: number, run: (attempt: number) => Promise<T>): Promise<{ value: T; attempts: number }> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    try {
+      return { value: await run(attempt), attempts: attempt };
+    } catch (error) {
+      lastError = error;
+      const retryable = error instanceof AiError ? error.retryable : false;
+      if (!retryable || attempt > retries) break;
+      await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
     }
   }
+  throw lastError;
+}
 
-  return data;
+/** 텍스트 응답 */
+export async function sendChatCompletion(messages: ChatMessage[], options: ChatOptions = {}): Promise<ChatResult> {
+  assertMessages(messages);
+  const started = Date.now();
+  const { value, attempts } = await withRetries(options.retries ?? 1, () => requestOnce(messages, options));
+  return { ...value, attempts, latencyMs: Date.now() - started };
+}
+
+/**
+ * JSON 응답 + 검증.
+ * validate는 기대 구조면 값을 반환하고, 아니면 null을 반환하거나 throw 한다.
+ * 파싱/검증 실패도 재시도 대상이다.
+ */
+export async function completeJson<T>(
+  messages: ChatMessage[],
+  validate: (value: unknown) => T | null,
+  options: ChatOptions = {},
+): Promise<ChatResult & { data: T }> {
+  assertMessages(messages);
+  const started = Date.now();
+
+  const { value, attempts } = await withRetries(options.retries ?? 1, async () => {
+    const result = await requestOnce(messages, { jsonMode: true, ...options });
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(extractJsonPayload(result.content));
+    } catch {
+      throw new AiError("parse", "AI response is not valid JSON", { detail: result.content });
+    }
+
+    let data: T | null;
+    try {
+      data = validate(parsed);
+    } catch (error) {
+      throw new AiError("schema", `AI response failed validation: ${error instanceof Error ? error.message : String(error)}`, {
+        detail: result.content,
+      });
+    }
+    if (data === null) {
+      throw new AiError("schema", "AI response failed validation", { detail: result.content });
+    }
+
+    return { ...result, data };
+  });
+
+  return { ...value, attempts, latencyMs: Date.now() - started };
+}
+
+/** 로그용 한 줄 요약 */
+export function describeAiError(error: unknown): string {
+  if (error instanceof AiError) {
+    const status = error.status ? ` ${error.status}` : "";
+    const detail = error.detail ? ` — ${error.detail.replace(/\s+/g, " ").slice(0, 300)}` : "";
+    return `[${error.kind}${status}] ${error.message}${detail}`;
+  }
+  return error instanceof Error ? error.message : String(error);
 }
