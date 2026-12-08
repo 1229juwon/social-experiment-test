@@ -1,4 +1,4 @@
-import { sendChatCompletion } from "./chatClient";
+import { AiError, completeJson, describeAiError } from "./chatClient";
 import {
   getAxisLabel,
   getProfileDescription,
@@ -55,21 +55,6 @@ export interface AIAnalysis {
   recommendation: string;
 }
 
-function extractJsonPayload(content: string): string {
-  const fencedMatch = content.match(/```json\s*([\s\S]*?)\s*```/i);
-  if (fencedMatch?.[1]) {
-    return fencedMatch[1].trim();
-  }
-
-  const objectStart = content.indexOf("{");
-  const objectEnd = content.lastIndexOf("}");
-  if (objectStart >= 0 && objectEnd > objectStart) {
-    return content.slice(objectStart, objectEnd + 1);
-  }
-
-  return content;
-}
-
 function buildFallbackAnalysis(result: TestResult): AIAnalysis {
   const profileName = `${getAxisLabel(result.topAxis)} 중심형`;
 
@@ -101,6 +86,16 @@ function buildFallbackAnalysis(result: TestResult): AIAnalysis {
   };
 }
 
+function validateAnalysisPayload(value: unknown): Partial<AIAnalysis> | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const core = record.coreDiscovery;
+  if (!core || typeof core !== "object") return null;
+  const summary = (core as Record<string, unknown>).summary;
+  if (typeof summary !== "string" || summary.trim().length === 0) return null;
+  return record as Partial<AIAnalysis>;
+}
+
 export async function generateAISummary(result: TestResult): Promise<AIAnalysis> {
   const selectionLines = result.selections?.length
     ? result.selections
@@ -111,21 +106,9 @@ export async function generateAISummary(result: TestResult): Promise<AIAnalysis>
         .join("\n")
     : "- (선택 기록 없음)";
 
-  const prompt = `당신은 윤리 딜레마 테스트 결과를 해석하는 분석가입니다.
+  const systemPrompt = `당신은 윤리 딜레마 테스트 결과를 해석하는 분석가입니다.
 아래 정보를 바탕으로 선택의 맥락과 패턴을 중심으로 분석하세요. 정적 문구와 일반론은 최소화하세요.
-
-**테스트 유형**: ${result.title}
-**테스트 설명**: ${result.description}
-
-**선택 기록**:
-${selectionLines}
-
-**성향 분석**:
-- 주요 성향: ${getAxisLabel(result.topAxis)}
-- 성향 설명: ${getProfileDescription(result.topAxis)}
-
-**점수 분포** (합산 100%):
-${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.percent}%`).join("\n")}
+user 메시지로 테스트 정보와 선택 기록이 주어집니다.
 
 분석 시 아래 관점을 적극 활용하세요:
 - 간접 개입(레버)과 직접 신체 침해의 선택 차이가 있는가?
@@ -169,97 +152,107 @@ ${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.perc
 - keyFindings / detailed는 2~4개 항목
 - 모든 해석은 실제 선택 기록을 근거로 작성할 것. 근거 없는 일반론 금지`;
 
-  const response = await sendChatCompletion(
-    [
-      { role: "system", content: prompt },
-    ],
-    { temperature: 0.4 },
-  );
+  const userPrompt = `**테스트 유형**: ${result.title}
+**테스트 설명**: ${result.description}
 
-  const content = response.choices?.[0]?.message?.content ?? "";
-  const rawText = typeof content === "string" ? content : JSON.stringify(content);
+**선택 기록**:
+${selectionLines}
+
+**성향 분석**:
+- 주요 성향: ${getAxisLabel(result.topAxis)}
+- 성향 설명: ${getProfileDescription(result.topAxis)}
+
+**점수 분포** (합산 100%):
+${result.percentages.map((p) => `- ${p.axis} (${getAxisLabel(p.axis)}): ${p.percent}%`).join("\n")}`;
 
   const fallback = buildFallbackAnalysis(result);
 
+  let payload: Partial<AIAnalysis>;
   try {
-    const payload = JSON.parse(extractJsonPayload(rawText)) as Partial<AIAnalysis>;
-
-    const rawCore = payload.coreDiscovery as Partial<AICoreDiscovery> | undefined;
-    const coreDiscovery: AICoreDiscovery = {
-      profileName:
-        typeof rawCore?.profileName === "string" && rawCore.profileName.trim().length > 0
-          ? rawCore.profileName.trim()
-          : fallback.coreDiscovery.profileName,
-      headline:
-        typeof rawCore?.headline === "string" && rawCore.headline.trim().length > 0
-          ? rawCore.headline.trim()
-          : fallback.coreDiscovery.headline,
-      summary:
-        typeof rawCore?.summary === "string" && rawCore.summary.trim().length > 0
-          ? rawCore.summary.trim()
-          : fallback.coreDiscovery.summary,
-      keyFindings: Array.isArray(rawCore?.keyFindings)
-        ? rawCore.keyFindings
-            .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-            .map((item) => item.trim())
-            .slice(0, 4)
-        : fallback.coreDiscovery.keyFindings,
-      consistencyNote:
-        typeof rawCore?.consistencyNote === "string" && rawCore.consistencyNote.trim().length > 0
-          ? rawCore.consistencyNote.trim()
-          : fallback.coreDiscovery.consistencyNote,
-      tension: typeof rawCore?.tension === "string" ? rawCore.tension.trim() : "",
-      philosopher: typeof rawCore?.philosopher === "string" ? rawCore.philosopher.trim() : "",
-      reflectionQuestion:
-        typeof rawCore?.reflectionQuestion === "string" ? rawCore.reflectionQuestion.trim() : "",
-    };
-
-    const axisInsights = Array.isArray(payload.axisInsights)
-      ? payload.axisInsights
-          .filter((item): item is AIAnalysis["axisInsights"][number] => isMoralAxis(item?.axis))
-          .map((item) => ({
-            axis: item.axis,
-            percent: Number.isFinite(item.percent) ? Math.max(0, Math.min(100, Math.round(item.percent))) : 0,
-            interpretation: typeof item.interpretation === "string" ? item.interpretation : "",
-          }))
-      : [];
-
-    const insightByAxis = new Map(axisInsights.map((item) => [item.axis, item]));
-    const normalizedAxisInsights = result.percentages.map((item) => {
-      const aiItem = insightByAxis.get(item.axis);
-      return {
-        axis: item.axis,
-        percent: aiItem ? aiItem.percent : item.percent,
-        interpretation:
-          aiItem?.interpretation && aiItem.interpretation.length > 0
-            ? aiItem.interpretation
-            : `${getAxisLabel(item.axis)} 관점이 ${aiItem ? aiItem.percent : item.percent}% 수준으로 반영되었습니다.`,
-      };
-    });
-
-    return {
-      coreDiscovery,
-      detailed: Array.isArray(payload.detailed)
-        ? payload.detailed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 4)
-        : [],
-      axisInsights: normalizedAxisInsights,
-      decisionStyle:
-        typeof payload.decisionStyle === "string" && payload.decisionStyle.trim().length > 0
-          ? payload.decisionStyle.trim()
-          : getProfileDescription(result.topAxis),
-      recommendation:
-        typeof payload.recommendation === "string" && payload.recommendation.trim().length > 0
-          ? payload.recommendation.trim()
-          : "상반된 유형의 딜레마를 추가로 테스트해 판단 기준의 일관성을 점검해 보세요.",
-    };
-  } catch {
-    const trimmed = rawText.trim();
-    return {
-      ...fallback,
-      coreDiscovery: {
-        ...fallback.coreDiscovery,
-        summary: trimmed.length > 0 ? trimmed : fallback.coreDiscovery.summary,
-      },
-    };
+    const response = await completeJson(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      validateAnalysisPayload,
+      { temperature: 0.4, maxTokens: 3_000, timeoutMs: 60_000 },
+    );
+    payload = response.data;
+  } catch (error) {
+    // 형식 오류가 재시도 후에도 계속되면 기본 분석으로 대체. 연결/설정 오류는 호출자에게 전달.
+    if (error instanceof AiError && (error.kind === "parse" || error.kind === "schema")) {
+      console.warn("AI summary fell back to default analysis:", describeAiError(error));
+      return fallback;
+    }
+    throw error;
   }
+
+  const rawCore = payload.coreDiscovery as Partial<AICoreDiscovery> | undefined;
+  const coreDiscovery: AICoreDiscovery = {
+    profileName:
+      typeof rawCore?.profileName === "string" && rawCore.profileName.trim().length > 0
+        ? rawCore.profileName.trim()
+        : fallback.coreDiscovery.profileName,
+    headline:
+      typeof rawCore?.headline === "string" && rawCore.headline.trim().length > 0
+        ? rawCore.headline.trim()
+        : fallback.coreDiscovery.headline,
+    summary:
+      typeof rawCore?.summary === "string" && rawCore.summary.trim().length > 0
+        ? rawCore.summary.trim()
+        : fallback.coreDiscovery.summary,
+    keyFindings: Array.isArray(rawCore?.keyFindings)
+      ? rawCore.keyFindings
+          .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+          .map((item) => item.trim())
+          .slice(0, 4)
+      : fallback.coreDiscovery.keyFindings,
+    consistencyNote:
+      typeof rawCore?.consistencyNote === "string" && rawCore.consistencyNote.trim().length > 0
+        ? rawCore.consistencyNote.trim()
+        : fallback.coreDiscovery.consistencyNote,
+    tension: typeof rawCore?.tension === "string" ? rawCore.tension.trim() : "",
+    philosopher: typeof rawCore?.philosopher === "string" ? rawCore.philosopher.trim() : "",
+    reflectionQuestion:
+      typeof rawCore?.reflectionQuestion === "string" ? rawCore.reflectionQuestion.trim() : "",
+  };
+
+  const axisInsights = Array.isArray(payload.axisInsights)
+    ? payload.axisInsights
+        .filter((item): item is AIAnalysis["axisInsights"][number] => isMoralAxis(item?.axis))
+        .map((item) => ({
+          axis: item.axis,
+          percent: Number.isFinite(item.percent) ? Math.max(0, Math.min(100, Math.round(item.percent))) : 0,
+          interpretation: typeof item.interpretation === "string" ? item.interpretation : "",
+        }))
+    : [];
+
+  const insightByAxis = new Map(axisInsights.map((item) => [item.axis, item]));
+  const normalizedAxisInsights = result.percentages.map((item) => {
+    const aiItem = insightByAxis.get(item.axis);
+    return {
+      axis: item.axis,
+      percent: aiItem ? aiItem.percent : item.percent,
+      interpretation:
+        aiItem?.interpretation && aiItem.interpretation.length > 0
+          ? aiItem.interpretation
+          : `${getAxisLabel(item.axis)} 관점이 ${aiItem ? aiItem.percent : item.percent}% 수준으로 반영되었습니다.`,
+    };
+  });
+
+  return {
+    coreDiscovery,
+    detailed: Array.isArray(payload.detailed)
+      ? payload.detailed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 4)
+      : [],
+    axisInsights: normalizedAxisInsights,
+    decisionStyle:
+      typeof payload.decisionStyle === "string" && payload.decisionStyle.trim().length > 0
+        ? payload.decisionStyle.trim()
+        : getProfileDescription(result.topAxis),
+    recommendation:
+      typeof payload.recommendation === "string" && payload.recommendation.trim().length > 0
+        ? payload.recommendation.trim()
+        : "상반된 유형의 딜레마를 추가로 테스트해 판단 기준의 일관성을 점검해 보세요.",
+  };
 }
