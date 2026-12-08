@@ -54,13 +54,9 @@ export async function POST(request: Request) {
     return Response.json({ analysis, resultId });
   } catch (error) {
     console.error("Summarization error:", error);
+    // 내부 오류(AI 서버·DB) 메시지는 로그에만 남긴다.
     return Response.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to generate summary",
-      },
+      { error: "AI 분석을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요." },
       { status: 500 }
     );
   }

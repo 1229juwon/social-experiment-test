@@ -92,8 +92,16 @@ npm run eval:turtle -- --quiz elevator-secret-002 --only questions
 
 ## API
 
-- `POST /api/summarize` — 트롤리 실험 결과 AI 요약 + DB 저장
+- `POST /api/summarize` — 트롤리 실험 결과 AI 요약 + DB 저장. `experimentId`와 선택만 신뢰하고 서버에서 재채점
 - `GET /api/results?limit=5` — 커뮤니티 결과 요약
+- `POST /api/turtle-quiz` — 거북이스프 진행. `action`: `ask` / `solve` / `hint` / `reveal`
+  - 진상·사실·힌트 원문은 클라이언트 번들에 넣지 않습니다. 힌트는 `hint`, 해설은 `reveal`(포기) 또는 정답을 맞힌 `solve` 응답으로만 전달됩니다.
+  - 응답에서 `reason`, `relatedFactIds`, `matchedFactIds`(사실 id가 정답을 드러냄)를 제외합니다.
+- API 500 응답은 일반 문구만 반환하고, 상세 오류는 서버 로그에 남깁니다.
+
+## 보안 메모
+
+- 현재 AI 서버(`ai.sqnt.co.kr:8088`)는 HTTPS를 지원하지 않아 API 키가 평문으로 전송됩니다. 운영 환경(`NODE_ENV=production`)에서는 서버 시작 후 첫 AI 호출 때 경고 로그를 남깁니다. 서버에 TLS가 적용되면 `AI_API_URL`을 `https://`로 바꾸세요.
 
 ## Learn More
 

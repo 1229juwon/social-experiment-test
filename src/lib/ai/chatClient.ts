@@ -79,7 +79,24 @@ export type ChatResult = {
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 };
 
+let warnedInsecureUrl = false;
+
+/** API 키가 평문으로 전송되는 설정이면 운영 환경에서 한 번 경고한다(현재 AI 서버는 HTTPS 미지원). */
+function warnIfInsecure(url: string) {
+  if (warnedInsecureUrl || process.env.NODE_ENV !== "production") return;
+  try {
+    const { protocol, hostname } = new URL(url);
+    if (protocol === "http:" && hostname !== "localhost" && hostname !== "127.0.0.1") {
+      warnedInsecureUrl = true;
+      console.warn(`[ai] AI_API_URL uses plain HTTP (${hostname}); the API key is sent unencrypted. Use HTTPS when the server supports it.`);
+    }
+  } catch {
+    // URL 파싱 실패는 요청 단계에서 network 오류로 드러난다
+  }
+}
+
 function getConfig() {
+  warnIfInsecure(process.env.AI_API_URL || DEFAULT_AI_API_URL);
   return {
     url: process.env.AI_API_URL || DEFAULT_AI_API_URL,
     model: process.env.AI_MODEL || DEFAULT_AI_MODEL,
