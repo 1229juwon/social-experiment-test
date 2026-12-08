@@ -44,6 +44,29 @@ export interface TurtleQuiz {
   solveConditions: SolveCondition[];
 }
 
+/** 클라이언트에 넘겨도 되는 퀴즈 정보(진상·사실·힌트 원문 제외) */
+export interface PublicTurtleQuiz {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  difficulty: Difficulty;
+  prompt: string;
+  hintCount: number;
+}
+
+export function toPublicQuiz(quiz: TurtleQuiz): PublicTurtleQuiz {
+  return {
+    id: quiz.id,
+    title: quiz.title,
+    subtitle: quiz.subtitle,
+    description: quiz.description,
+    difficulty: quiz.difficulty,
+    prompt: quiz.prompt,
+    hintCount: quiz.hints.length,
+  };
+}
+
 export interface QuizFact {
   id: string;
   description: string;

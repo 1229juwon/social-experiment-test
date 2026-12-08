@@ -153,7 +153,8 @@ export async function GET(request: Request) {
 
     const payload: CommunityResultsResponse = {
       ok: false,
-      error: error instanceof Error ? error.message : "Failed to fetch results",
+      // DB 오류 메시지(접속 정보 등)는 로그에만 남긴다.
+      error: "Failed to fetch results",
     };
 
     return NextResponse.json(payload, {
