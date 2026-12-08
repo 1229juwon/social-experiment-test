@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { generateAISummary, type TestResult } from "@/lib/ai/summarize";
+import { generateAISummary, resolveTestResult, toTestResult, type TestResult } from "@/lib/ai/summarize";
 import { sql } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -38,28 +38,25 @@ export async function POST(request: Request) {
       return Response.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const result = (body as { result?: TestResult } | null)?.result;
+    // 클라이언트가 보낸 점수·유형은 신뢰하지 않고 experimentId + 선택으로 서버에서 다시 채점한다.
+    const resolved = resolveTestResult((body as { result?: unknown } | null)?.result);
 
-    if (!result) {
+    if (!resolved) {
       return Response.json(
-        { error: "Test result is required" },
+        { error: "A completed test result (experimentId and all selections) is required" },
         { status: 400 }
       );
     }
 
-    const analysis = await generateAISummary(result);
-    const resultId = await saveTestResult(result, analysis);
+    const { analysis } = await generateAISummary(resolved.experiment, resolved.result);
+    const resultId = await saveTestResult(toTestResult(resolved.experiment, resolved.result), analysis);
 
     return Response.json({ analysis, resultId });
   } catch (error) {
     console.error("Summarization error:", error);
+    // 내부 오류(AI 서버·DB) 메시지는 로그에만 남긴다.
     return Response.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to generate summary",
-      },
+      { error: "AI 분석을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요." },
       { status: 500 }
     );
   }

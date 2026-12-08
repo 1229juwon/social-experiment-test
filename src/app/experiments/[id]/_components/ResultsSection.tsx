@@ -12,9 +12,10 @@ import {
 } from "@/lib/tests";
 import {
   countDominantAxisSelections,
+  MIXED_GAP_PERCENT,
   type ExperimentResult,
   type SelectedAnswer,
-} from "../_lib/result";
+} from "@/lib/scoring";
 import { buildNarrativeProfile } from "../_lib/narrative";
 
 /* ─────────────────────────────────────────────
@@ -50,7 +51,7 @@ const axisTone: Record<MoralAxis, "blue" | "green" | "amber"> = {
 
 function formatDominanceLabel(topPercent: number, gap: number) {
   if (topPercent >= 60 && gap >= 18) return "뚜렷한 성향";
-  if (gap <= 8) return "균형형";
+  if (gap < MIXED_GAP_PERCENT) return "균형형";
   return "혼합형";
 }
 
@@ -178,11 +179,11 @@ export function ResultsSection({
   const narrativeFallback = buildNarrativeProfile(experiment.id, result.selectedAnswers);
 
   /* ── computed data ─────────────────────── */
+  // 비율은 항상 코드가 계산한 값(scoring.ts)을 쓴다. AI는 축별 해석 문장만 제공한다.
   const displayPercentages: DisplayAxis[] = result.percentages.map((item) => {
     const aiAxis = aiAnalysis?.axisInsights.find((insight) => insight.axis === item.axis);
     return {
       ...item,
-      percent: aiAxis?.percent ?? item.percent,
       interpretation: aiAxis?.interpretation ?? null,
     };
   });
@@ -209,19 +210,20 @@ export function ResultsSection({
       : "상반된 유형의 테스트를 추가로 진행해 판단 기준의 일관성을 비교해 보세요.";
 
   /* ── hero block ────────────────────────── */
-  const profileName = isAiReady
-    ? aiAnalysis!.coreDiscovery.profileName
-    : narrativeFallback?.profileName ?? `${getAxisLabel(result.topAxis)} 중심형`;
+  // 유형명은 채점 결과로 고정한다(AI 응답 여부와 무관하게 같은 선택이면 같은 유형).
+  const profileName = result.personalityType.label;
 
   const heroHeadline = isAiReady
     ? aiAnalysis!.coreDiscovery.headline
-    : dominanceLabel;
+    : result.isMixed
+      ? "균형형"
+      : dominanceLabel;
 
   const heroSummary = isAiReady
     ? aiAnalysis!.coreDiscovery.summary
     : aiLoading
       ? ""
-      : narrativeFallback?.summary ?? getProfileDescription(result.topAxis);
+      : narrativeFallback?.summary ?? result.personalityType.description;
 
   const keyFindings = isAiReady
     ? aiAnalysis!.coreDiscovery.keyFindings
