@@ -40,14 +40,6 @@ export function Topbar({ className }: TopbarProps) {
           </li>
           <li>
             <Link
-              href="/escape-room"
-              className="text-[0.95rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              탈출
-            </Link>
-          </li>
-          <li>
-            <Link
               href="/situation-deduction"
               className="text-[0.95rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
             >

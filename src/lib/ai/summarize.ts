@@ -1,4 +1,4 @@
-import { sendChatCompletion } from "./openRouter";
+import { sendChatCompletion } from "./chatClient";
 import {
   getAxisLabel,
   getProfileDescription,
