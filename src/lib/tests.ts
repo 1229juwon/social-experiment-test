@@ -25,7 +25,8 @@ export type Experiment = {
   description: string;
   tags: string[];
   questions: Question[];
-  resultMapping: ResultMapping[]; // 점수 → 유형 매핑 규칙
+  /** AI 해석 시 이 실험에서 특히 살펴볼 관점 */
+  analysisLens: string[];
 };
 
 // 결과 유형 정의
@@ -35,11 +36,6 @@ export type PersonalityType = {
   description: string;
 };
 
-export type ResultMapping = {
-  personalityTypeId: string;
-  /** 해당 축의 누적 점수 범위 조건 (모두 충족 시 매핑) */
-  condition: Partial<Record<MoralAxis, { min?: number; max?: number }>>;
-};
 
 // ─────────────────────────────────────────────────
 // 결과 유형 정의
@@ -103,6 +99,11 @@ export const experiments: Experiment[] = [
     description:
       "가장 익숙한 선로 딜레마를 현실적 제약(시간, 규정, 정보 부족)과 함께 재구성했습니다. 피해 최소화(결과), 직접 가해 회피(원칙), 역할·절차(책임) 중 무엇을 우선하는지 드러납니다.",
     tags: ["고전형", "즉시 판단", "관제/선로"],
+    analysisLens: [
+      "결과(피해 최소화)와 '직접 해치지 않기' 중 무엇을 우선했는가",
+      "규정·승인 절차를 어기면서까지 개입했는가(절차 vs 결과)",
+      "정보가 불완전할 때 개입했는가, 물러섰는가(불확실성에 대한 태도)",
+    ],
     questions: [
       {
         id: "track-1",
@@ -177,20 +178,6 @@ export const experiments: Experiment[] = [
         ],
       },
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: { utilitarian: { min: 7 } },
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: { deontological: { min: 7 } },
-      },
-      {
-        personalityTypeId: "pragmatic-hybrid",
-        condition: { utilitarian: { min: 3, max: 6 }, deontological: { min: 3, max: 6 } },
-      },
-    ],
   },
  
   // ──────────────────────────────────────────────
@@ -203,6 +190,11 @@ export const experiments: Experiment[] = [
     description:
       "결과가 좋아 보이더라도 '내 손으로' 누군가를 해치거나, 스스로 위험을 감수해야 할 때 판단은 달라집니다. 직접성, 감정적 거리, 관계 의무가 선택을 어떻게 흔드는지 살펴봅니다.",
     tags: ["직접성", "자기 위험", "관계 의무"],
+    analysisLens: [
+      "간접 개입과 직접적인 신체 가해(밀침)를 다르게 취급하는가",
+      "자기 희생을 감수하는가, 자기 보존을 택하는가",
+      "가까운 사람과 낯선 다수 중 누구를 우선하는가(관계 vs 공평)",
+    ],
     questions: [
       {
         id: "sacrifice-1",
@@ -281,28 +273,6 @@ export const experiments: Experiment[] = [
         ],
       },
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: { utilitarian: { min: 6 } },
-      },
-      {
-        personalityTypeId: "virtue-idealist",
-        condition: { virtue: { min: 3 } },
-      },
-      {
-        personalityTypeId: "relational-carer",
-        condition: { care: { min: 3 } },
-      },
-      {
-        personalityTypeId: "autonomy-guardian",
-        condition: { autonomy: { min: 3 } },
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: { deontological: { min: 5 } },
-      },
-    ],
   },
  
   // ──────────────────────────────────────────────
@@ -315,6 +285,10 @@ export const experiments: Experiment[] = [
     description:
       "개별 사건이 아니라 '규칙'을 정하는 자리에서의 딜레마입니다. 효율(총효과), 원칙(공정한 절차), 사회적 책무(보호·설명 책임)가 충돌할 때 어떤 기준을 선택하는지 확인합니다.",
     tags: ["제도 설계", "공정 절차", "설명 책임"],
+    analysisLens: [
+      "효율(생존 확률·속도)과 형평(취약계층·투명성) 중 무엇을 우선했는가",
+      "책임을 개인에게 묻는가, 제도 개선으로 해결하려 하는가",
+    ],
     questions: [
       {
         id: "policy-1",
@@ -388,28 +362,6 @@ export const experiments: Experiment[] = [
         ],
       },
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: { utilitarian: { min: 6 } },
-      },
-      {
-        personalityTypeId: "justice-seeker",
-        condition: { justice: { min: 4 } },
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: { deontological: { min: 5 } },
-      },
-      {
-        personalityTypeId: "pragmatic-hybrid",
-        condition: {
-          utilitarian: { min: 2 },
-          justice: { min: 2 },
-          deontological: { min: 2 },
-        },
-      },
-    ],
   },
  
   // ──────────────────────────────────────────────
@@ -422,6 +374,12 @@ export const experiments: Experiment[] = [
     description:
       "트롤리·장기 적출·AI 감시·기부 딜레마를 연속으로 제시합니다. 겉보기엔 모순처럼 보이는 선택이 실제로는 어떤 기준에서 나오는지 드러납니다.",
     tags: ["직접성", "신체 자율성", "프라이버시", "기부"],
+    analysisLens: [
+      "간접 개입(레버)과 직접 신체 침해(밀침, 장기 적출)의 선택 차이",
+      "같은 결과에서도 특정 침해(신체/프라이버시/재산)를 거부했는가",
+      "싱어식 반문: 레버와 기부가 같은 생명을 구한다면 왜 다르게 느껴지는가",
+      "왈저식 관점: 영역(신체/재산/공권력)마다 다른 기준을 적용하는가",
+    ],
     questions: [
       {
         id: "chain-1-switch",
@@ -537,27 +495,6 @@ export const experiments: Experiment[] = [
         ],
       },
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: { utilitarian: { min: 9 } },
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: { deontological: { min: 8 } },
-      },
-      {
-        personalityTypeId: "autonomy-guardian",
-        condition: { autonomy: { min: 6 } },
-      },
-      {
-        personalityTypeId: "pragmatic-hybrid",
-        condition: {
-          utilitarian: { min: 3, max: 8 },
-          deontological: { min: 3, max: 8 },
-        },
-      },
-    ],
   },
   {
     id: "medical-ethics",
@@ -568,6 +505,11 @@ export const experiments: Experiment[] = [
       "의료 윤리",
       "자원 배분",
       "생존 확률"
+    ],
+    analysisLens: [
+      "생존 가능성(효용)과 취약성·평등 중 무엇으로 자원을 배분했는가",
+      "환자·가족의 자기결정권과 의료적 최선 중 무엇을 우선했는가",
+      "위험한 선택(임상시험)에 대한 개인의 동의를 얼마나 존중하는가",
     ],
     questions: [
       {
@@ -667,40 +609,6 @@ export const experiments: Experiment[] = [
         ]
       }
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: {
-          utilitarian: {
-            min: 6
-          }
-        }
-      },
-      {
-        personalityTypeId: "autonomy-guardian",
-        condition: {
-          autonomy: {
-            min: 6
-          }
-        }
-      },
-      {
-        personalityTypeId: "justice-seeker",
-        condition: {
-          justice: {
-            min: 3
-          }
-        }
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: {
-          deontological: {
-            min: 5
-          }
-        }
-      }
-    ]
   },
   {
     id: "tech-ethics",
@@ -712,6 +620,11 @@ export const experiments: Experiment[] = [
       "자율주행",
       "데이터",
       "책임"
+    ],
+    analysisLens: [
+      "알고리즘의 결과 최적화와 '능동적으로 해치지 않기' 중 무엇을 택했는가",
+      "효율·안전을 위해 편향·차별 위험을 감수하는가",
+      "자동화된 결정의 책임을 누구에게 두는가",
     ],
     questions: [
       {
@@ -812,43 +725,6 @@ export const experiments: Experiment[] = [
         ]
       }
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: {
-          utilitarian: {
-            min: 7
-          }
-        }
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: {
-          deontological: {
-            min: 6
-          }
-        }
-      },
-      {
-        personalityTypeId: "justice-seeker",
-        condition: {
-          justice: {
-            min: 4
-          }
-        }
-      },
-      {
-        personalityTypeId: "pragmatic-hybrid",
-        condition: {
-          utilitarian: {
-            min: 3
-          },
-          justice: {
-            min: 2
-          }
-        }
-      }
-    ]
   },
   {
     id: "future-generations",
@@ -860,6 +736,10 @@ export const experiments: Experiment[] = [
       "미래 세대",
       "자원",
       "세대 간 정의"
+    ],
+    analysisLens: [
+      "현재 세대의 이익과 미래 세대의 권리 중 무엇을 우선했는가",
+      "비용 부담을 형평(책임·능력 비례)으로 나누는가, 효율로 나누는가",
     ],
     questions: [
       {
@@ -962,46 +842,6 @@ export const experiments: Experiment[] = [
         ]
       }
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: {
-          utilitarian: {
-            min: 7
-          }
-        }
-      },
-      {
-        personalityTypeId: "justice-seeker",
-        condition: {
-          justice: {
-            min: 6
-          }
-        }
-      },
-      {
-        personalityTypeId: "relational-carer",
-        condition: {
-          care: {
-            min: 5
-          }
-        }
-      },
-      {
-        personalityTypeId: "pragmatic-hybrid",
-        condition: {
-          utilitarian: {
-            min: 2
-          },
-          justice: {
-            min: 2
-          },
-          care: {
-            min: 2
-          }
-        }
-      }
-    ]
   },
   {
     id: "war-and-security",
@@ -1013,6 +853,10 @@ export const experiments: Experiment[] = [
       "안보",
       "고문",
       "민간인"
+    ],
+    analysisLens: [
+      "다수의 안전을 위해 절대 금지선(고문, 민간인 피해)을 넘을 수 있는가",
+      "적과 포로에게도 같은 도덕 기준을 적용하는가",
     ],
     questions: [
       {
@@ -1115,43 +959,6 @@ export const experiments: Experiment[] = [
         ]
       }
     ],
-    resultMapping: [
-      {
-        personalityTypeId: "cold-utilitarian",
-        condition: {
-          utilitarian: {
-            min: 7
-          }
-        }
-      },
-      {
-        personalityTypeId: "firm-deontologist",
-        condition: {
-          deontological: {
-            min: 8
-          }
-        }
-      },
-      {
-        personalityTypeId: "relational-carer",
-        condition: {
-          care: {
-            min: 3
-          }
-        }
-      },
-      {
-        personalityTypeId: "pragmatic-hybrid",
-        condition: {
-          utilitarian: {
-            min: 3
-          },
-          deontological: {
-            min: 3
-          }
-        }
-      }
-    ]
   }
 ];
 

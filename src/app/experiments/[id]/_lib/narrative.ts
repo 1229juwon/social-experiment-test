@@ -1,4 +1,4 @@
-import type { SelectedAnswer } from "./result";
+import type { SelectedAnswer } from "@/lib/scoring";
 
 export type NarrativeProfile = {
   badgeLabel: string;
