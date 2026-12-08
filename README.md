@@ -56,6 +56,7 @@ npm run lint
 npm run build
 npm run start
 npm run eval:turtle          # 거북이스프 판정 평가 (실제 AI 서버 호출)
+npm run eval:trolley         # 트롤리 채점 검증 (--ai 추가 시 AI 해석 검증)
 ```
 
 ## Evaluation
@@ -80,6 +81,14 @@ npm run eval:turtle -- --quiz elevator-secret-002 --only questions
 - 핵심을 정확히 짚은 질문(예: "의사가 어머니인가요?")도 참이면 YES로 답합니다(일반적인 바다거북스프 규칙).
 - AI 호출이 실패하면 추측 판정을 하지 않고, 턴을 소모하지 않은 채 다시 질문하도록 안내합니다.
 - 퀴즈의 `facts`에 플레이어가 자주 묻는 오답 방향을 닫아 주는 사실(예: "엘리베이터는 정상 작동한다")을 넣으면 판정이 안정됩니다.
+
+## 트롤리 채점과 AI 해석
+
+- 채점은 `src/lib/scoring.ts`가 담당합니다. 문항당 기여도를 1로 정규화하고, 비율은 합이 정확히 100이 되도록 반올림합니다.
+- 1위 동점은 (1) 그 축이 가장 강하게 반영된 문항 수 → (2) 원점수 → (3) 축 정의 순서로 가립니다. 1·2위 차이가 10%p 미만이면 혼합형(`pragmatic-hybrid`)입니다.
+- 성향 유형(`personalityTypes`)은 1위 축으로 결정되며, 유형명과 비율은 AI가 바꾸지 않습니다. AI는 해석 문장만 작성합니다.
+- `/api/summarize`는 클라이언트가 보낸 점수를 쓰지 않고, `experimentId`와 선택만으로 서버에서 다시 채점합니다.
+- 실험마다 `analysisLens`(AI가 살펴볼 관점)를 둡니다. 새 실험을 추가할 때 함께 작성하세요.
 
 ## API
 

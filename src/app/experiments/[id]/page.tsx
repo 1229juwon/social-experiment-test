@@ -11,7 +11,7 @@ import { ExperimentHeader } from "./_components/ExperimentHeader";
 import { QuestionSection } from "./_components/QuestionSection";
 import { ResultsSection } from "./_components/ResultsSection";
 import { useAiSummary } from "./_hooks/useAiSummary";
-import { computeExperimentResult, type AnswerMap } from "./_lib/result";
+import { computeExperimentResult, type AnswerMap } from "@/lib/scoring";
 
 export default function ExperimentPage() {
   const params = useParams<{ id: string }>();

@@ -7,7 +7,8 @@
         "build": "next build",
         "start": "next start",
         "lint": "eslint",
-        "eval:turtle": "tsx scripts/eval-turtle-quiz.ts"
+        "eval:turtle": "tsx scripts/eval-turtle-quiz.ts",
+        "eval:trolley": "tsx scripts/eval-trolley.ts"
     },
     "dependencies": {
         "@neondatabase/serverless": "^1.1.0",
