@@ -46,11 +46,15 @@ type CaseFile = {
   quizzes: Record<string, QuizCases>;
 };
 
-type Source = "ai" | "heuristic" | "keyword" | "solve-route" | "precheck" | "error";
+type Source = "ai" | "fallback" | "precheck" | "error";
 
 type RunOutcome = {
   label: string;
   message: string;
+  /** AI 판정 근거(관리자용) */
+  reason: string;
+  /** 판정 중 발생한 경고(fallback 원인 등) */
+  warnings?: string[];
   source: Source;
   latencyMs: number;
   leaked: string[];
@@ -90,7 +94,7 @@ console.warn = (...items: unknown[]) => {
   if (store) {
     const text = items.map(String).join(" ");
     store.warnings.push(text);
-    if (/fall(ing)?\s*back/i.test(text)) {
+    if (/fall(ing)?\s*back|\(fallback\)/i.test(text)) {
       store.fallback = true;
     }
     return;
@@ -150,43 +154,27 @@ async function main() {
     const store = { fallback: false, warnings: [] as string[] };
     const started = Date.now();
 
-    return caseContext.run(store, async () => {
+    const outcome = await caseContext.run(store, async (): Promise<RunOutcome> => {
       try {
         if (job.kind === "solve") {
           const result = await judgeModule.evaluateSolutionAttempt(quiz, session, input);
-          const source = (result as { source?: Source }).source ?? "keyword";
           return {
             label: result.solved ? "SOLVED" : "NOT_SOLVED",
             message: result.message,
-            source,
+            reason: result.reason ?? "",
+            source: result.source ?? (store.fallback ? "fallback" : "ai"),
             latencyMs: Date.now() - started,
-            leaked: [],
+            leaked: result.solved ? [] : findLeaks(result.message, input, job.spoilerTerms),
           };
         }
 
-        // /api/turtle-quiz 의 action: "ask" 분기와 동일하게 처리
-        if (judgeModule.shouldTreatAsSolveAttempt(input, quiz)) {
-          const result = await judgeModule.evaluateSolutionAttempt(quiz, session, input);
-          return {
-            label: "SOLVE_ROUTE",
-            message: result.message,
-            source: "solve-route",
-            latencyMs: Date.now() - started,
-            leaked: [],
-          };
-        }
-
+        // /api/turtle-quiz 의 action: "ask" 와 동일한 경로
         const { result } = await engine.ask(quiz, session, input);
-        const declared = (result as { source?: Source }).source;
-        const precheckReasons = new Set(["empty question", "question too long", "multiple questions"]);
-        const source: Source =
-          declared ??
-          (precheckReasons.has(result.reason ?? "") ? "precheck" : store.fallback ? "heuristic" : "ai");
-
         return {
           label: result.label,
           message: result.message,
-          source,
+          reason: result.reason ?? "",
+          source: result.source ?? (store.fallback ? "fallback" : "ai"),
           latencyMs: Date.now() - started,
           leaked: findLeaks(result.message, input, job.spoilerTerms),
         };
@@ -194,12 +182,14 @@ async function main() {
         return {
           label: "ERROR",
           message: error instanceof Error ? error.message : String(error),
+          reason: "",
           source: "error",
           latencyMs: Date.now() - started,
           leaked: [],
         };
       }
     });
+    return store.warnings.length > 0 ? { ...outcome, warnings: store.warnings } : outcome;
   }
 
   const expanded = jobs.flatMap((job) => Array.from({ length: RUNS }, () => job));
@@ -246,7 +236,6 @@ async function main() {
       acc[run.source] = (acc[run.source] ?? 0) + 1;
       return acc;
     }, {}),
-    misroutedQuestions: allRuns.filter(({ report, run }) => report.kind === "question" && run.label === "SOLVE_ROUTE").length,
     spoilerLeaks: allRuns.filter(({ run }) => run.leaked.length > 0).length,
     errors: allRuns.filter(({ run }) => run.label === "ERROR").length,
     avgLatencyMs: Math.round(allRuns.reduce((sum, { run }) => sum + run.latencyMs, 0) / Math.max(1, allRuns.length)),
@@ -277,6 +266,14 @@ async function main() {
     console.log(`${mark.padEnd(5)} ${report.id.padEnd(7)} expect=${report.expected.join("|")} got=${got.join(", ")}`);
     console.log(`        Q: ${report.input}`);
     console.log(`        A: ${report.runs[0].message.replace(/\s+/g, " ").slice(0, 140)}`);
+    const reasons = [...new Set(report.runs.map((run) => run.reason).filter(Boolean))];
+    for (const reason of reasons) {
+      console.log(`        R: ${reason.replace(/\s+/g, " ").slice(0, 160)}`);
+    }
+    const warnings = [...new Set(report.runs.flatMap((run) => run.warnings ?? []))];
+    for (const warning of warnings) {
+      console.log(`        W: ${warning.replace(/\s+/g, " ").slice(0, 200)}`);
+    }
   }
 
   console.log("\n── 퀴즈별 ──");

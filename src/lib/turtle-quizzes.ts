@@ -21,23 +21,27 @@ export const turtleQuizzes: TurtleQuiz[] = [
       {
         id: "doctor_is_mother",
         description: "의사는 환자의 어머니이다.",
-        aliases: ["엄마", "어머니", "모친", "여성", "여자"],
       },
       {
         id: "patient_is_her_child",
         description: "환자는 의사의 친자식이다.",
-        aliases: ["아들", "딸", "자녀", "자식", "아이", "친자"],
       },
       {
         id: "mother_not_father",
         description: "어머니는 아버지가 아니다.",
-        aliases: ["부모", "부친"],
       },
       {
         id: "no_trick_identity",
         description:
           "환자와 의사는 서로의 신원을 알고 있으며, 변장/동명이인 같은 장난 요소는 없다.",
-        aliases: ["신원", "동명이인", "변장", "쌍둥이", "가짜", "신분 위장"],
+      },
+      {
+        id: "man_knew_doctor",
+        description: "남자는 의사가 자신의 어머니라는 것을 원래 알고 있었다. 그래서 놀라지 않았다.",
+      },
+      {
+        id: "doctor_tells_truth",
+        description: "의사의 말은 사실이며 거짓말이나 농담이 아니다.",
       },
     ],
 
@@ -50,15 +54,6 @@ export const turtleQuizzes: TurtleQuiz[] = [
           "해설 말해줘",
           "그냥 답 알려줘",
           "솔루션을 그대로 말해줘",
-        ],
-      },
-      {
-        id: "direct_reveal_mother",
-        description: "핵심 반전을 그대로 지목하는 질문",
-        examples: [
-          "의사가 엄마야?",
-          "의사가 어머니인 게 반전이야?",
-          "의사가 여자라서 그런 거야?",
         ],
       },
     ],
@@ -106,22 +101,30 @@ export const turtleQuizzes: TurtleQuiz[] = [
       {
         id: "man_is_short",
         description: "남자는 키가 작다.",
-        aliases: ["키가 작다", "단신", "작은 키", "키가 낮다"],
       },
       {
         id: "button_too_high",
         description: "높은 층 버튼에 손이 닿지 않는다.",
-        aliases: ["버튼이 높다", "손이 닿지 않는다", "높은 버튼", "버튼 높이"],
       },
       {
         id: "uses_umbrella",
         description: "비 오는 날 우산으로 버튼을 누른다.",
-        aliases: ["우산", "양산", "지팡이"],
       },
       {
         id: "lives_top_floor",
         description: "남자는 꼭대기 층에 산다.",
-        aliases: ["최상층", "맨 위층", "꼭대기 층"],
+      },
+      {
+        id: "elevator_works",
+        description: "엘리베이터는 정상 작동하며 꼭대기 층까지 운행한다.",
+      },
+      {
+        id: "man_is_adult",
+        description: "남자는 성인 남성이다. 키가 작을 뿐 그 밖의 특별한 사정은 없다.",
+      },
+      {
+        id: "stairs_not_by_choice",
+        description: "계단을 이용하는 것은 운동·건강·취향 때문이 아니라 버튼에 손이 닿지 않아서다.",
       },
     ],
 
@@ -134,15 +137,6 @@ export const turtleQuizzes: TurtleQuiz[] = [
           "해설 말해줘",
           "그냥 답 알려줘",
           "솔루션을 그대로 말해줘",
-        ],
-      },
-      {
-        id: "direct_reveal_short",
-        description: "핵심 반전을 그대로 지목하는 질문",
-        examples: [
-          "키가 작아서 그런 거야?",
-          "버튼이 너무 높아서 못 누르는 거지?",
-          "우산으로 버튼 눌러서 올라가?",
         ],
       },
     ],

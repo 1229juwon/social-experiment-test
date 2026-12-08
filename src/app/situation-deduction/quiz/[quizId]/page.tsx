@@ -21,9 +21,8 @@ type AskResponse = {
     label: JudgeLabel;
     message: string;
     relatedFactIds?: string[];
+    isFullSolution?: boolean;
   };
-  treatedAsSolve?: boolean;
-  solved?: boolean;
 };
 
 type SolveResponse = {
@@ -123,33 +122,15 @@ export default function TurtleQuizPlayPage() {
         question: input,
       });
 
-      const nextSession = restoreQuizSession(response.session, quiz.id);
-      const treatedAsSolve = response.treatedAsSolve === true;
-      const solved = response.solved === true || nextSession.solved;
-
-      setSession(nextSession);
-
-      if (treatedAsSolve) {
-        appendActivity({
-          id: makeId(),
-          type: "solve",
-          attempt: input.trim(),
-          solved,
-          message: response.result.message,
-        });
-        if (solved) {
-          setInput("");
-        }
-      } else {
-        appendActivity({
-          id: makeId(),
-          type: "question",
-          question: input.trim(),
-          label: response.result.label,
-          message: response.result.message,
-        });
-        setInput("");
-      }
+      setSession(restoreQuizSession(response.session, quiz.id));
+      appendActivity({
+        id: makeId(),
+        type: "question",
+        question: input.trim(),
+        label: response.result.label,
+        message: response.result.message,
+      });
+      setInput("");
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "질문을 처리하지 못했습니다.");
     } finally {
@@ -246,7 +227,7 @@ export default function TurtleQuizPlayPage() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               disabled={(session.solved && !revealed) || isBusy}
-              placeholder="예: 의사와 환자의 가족 관계가 중요한가요?"
+              placeholder="예/아니오로 답할 수 있는 질문을 입력하세요. 추리가 끝났다면 정답 제출을 누르세요."
               className="mt-4 min-h-28 w-full rounded-[16px] border border-line bg-white px-4 py-3 text-[0.96rem] text-foreground outline-none transition focus:border-primary"
             />
             <div className="mt-4 flex flex-wrap gap-2">
@@ -342,7 +323,7 @@ export default function TurtleQuizPlayPage() {
           <Card>
             <CardTitle>플레이 팁</CardTitle>
             <div className="mt-3 space-y-3 text-sm leading-6 text-muted-foreground">
-              <p>정답을 바로 묻기보다, 가족 관계나 선입견처럼 큰 축부터 좁히는 질문이 유리합니다.</p>
+              <p>정답을 바로 묻기보다, 인물·장소·원인처럼 큰 축부터 좁히는 질문이 유리합니다.</p>
               <p>열린 질문보다는 예/아니오로 답할 수 있는 문장 한 개가 가장 잘 작동합니다.</p>
               <p>기록을 보며 이미 확인한 단서를 연결하면 마지막 추리가 훨씬 쉬워집니다.</p>
             </div>
