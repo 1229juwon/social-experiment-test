@@ -1,1 +1,0 @@
-/Users/juwon/gstack/review/design-checklist.md
