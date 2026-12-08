@@ -20,8 +20,11 @@ npm install
 # PostgreSQL (Neon) connection string
 DATABASE_URL=postgres://...
 
-# NVIDIA API key
-NEXT_PUBLIC_NVIDIA_API_KEY=...
+# Self-hosted AI model (OpenAI-compatible, server-only)
+AI_API_KEY=...
+# Optional overrides (defaults shown)
+# AI_API_URL=http://localhost:8000/v1/chat/completions
+# AI_MODEL=Qwen3.6-35B-A3B
 ```
 
 3. Run dev server

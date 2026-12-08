@@ -1,4 +1,4 @@
-import { sendChatCompletion } from "@/lib/ai/openRouter";
+import { sendChatCompletion } from "@/lib/ai/chatClient";
 import {
   buildJudgePrompt,
   type AiJudgeOutput,
@@ -253,7 +253,7 @@ function buildHeuristicJudgeResult(context: JudgeContext): JudgeResult {
   };
 }
 
-async function judgeWithNvidia(context: JudgeContext): Promise<JudgeResult> {
+async function judgeWithAi(context: JudgeContext): Promise<JudgeResult> {
   const response = await sendChatCompletion(
     [
       { role: "system", content: buildJudgePrompt(context) },
@@ -282,7 +282,7 @@ async function judgeWithNvidia(context: JudgeContext): Promise<JudgeResult> {
     relatedFactIds: Array.isArray(payload.relatedFactIds)
       ? payload.relatedFactIds.filter((item): item is string => typeof item === "string")
       : undefined,
-    reason: typeof payload.reason === "string" ? payload.reason : "nvidia judge",
+    reason: typeof payload.reason === "string" ? payload.reason : "ai judge",
     consumeTurn,
   };
 }
@@ -291,7 +291,7 @@ export function createTurtleQuizJudge(): QuizJudge {
   return {
     async judge(context) {
       try {
-        return await judgeWithNvidia(context);
+        return await judgeWithAi(context);
       } catch (error) {
         if (error instanceof Error) {
           console.warn("Falling back to heuristic turtle quiz judge:", error.message);

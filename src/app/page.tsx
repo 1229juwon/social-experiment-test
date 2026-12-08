@@ -81,18 +81,7 @@ export default function Home() {
           </div>
         </Card>
         <CommunityResultsCard />
-        <Card className="sm:col-span-2 lg:col-span-2">
-          <CardTitle>사라진 개발자의 로그</CardTitle>
-          <CardDescription>
-            한 개발자가 갑자기 사라졌고, 그의 웹사이트에는 이상한 흔적만 남아 있다. 웹사이트 내부에 숨겨진 단서를 찾아서 마지막 메시지를 복원해보자.
-          </CardDescription>
-          <div className="mt-4">
-            <Link href="/escape-room">
-              <Button variant="secondary">복원하러가기</Button>
-            </Link>
-          </div>
-        </Card>
-      </section>  
+      </section>
     </main>
   );
 }
