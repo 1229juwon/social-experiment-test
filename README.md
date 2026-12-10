@@ -1,5 +1,7 @@
 # TrolleyTests: 이지선다로 사람과 이야기를 읽는 AI 실험실
 
+[![CI](https://github.com/1229juwon/social-experiment-test/actions/workflows/ci.yml/badge.svg)](https://github.com/1229juwon/social-experiment-test/actions/workflows/ci.yml)
+
 > 두 개의 선택지 중 무엇을 골랐는지보다, **왜 그것을 골랐는지**가 더 많은 것을 말해 준다.
 
 트롤리 딜레마로 사용자의 도덕적 판단 성향을 분석하고, '예/아니오' 질문만으로 이상한 사건의 진상을 추리하는 바다거북스프 게임을 AI와 함께 플레이하는 웹 서비스입니다.
@@ -107,7 +109,8 @@
 | Backend | Next.js Route Handlers (서버 전용 AI·DB 호출) |
 | Database | PostgreSQL (Neon Serverless) |
 | AI | 자체 로컬 vLLM 서버, Qwen3.6-35B-A3B (OpenAI 호환 API) |
-| 평가 | tsx 기반 자체 평가 스크립트 (`scripts/`, `evals/`) |
+| 테스트·평가 | Node.js 내장 테스트 러너(단위 테스트), tsx 기반 AI 정확도 평가 스크립트 |
+| CI | GitHub Actions (lint, 타입 검사, 테스트, 빌드) |
 
 <br>
 
@@ -184,6 +187,7 @@ evals/                        # 평가셋
 - **간접 유출 차단**: 응답에서 `doctor_is_mother`처럼 id만 봐도 정답이 드러나는 필드를 제거했습니다.
 - **점수 조작 방지**: `/api/summarize`는 클라이언트가 보낸 점수를 쓰지 않고, 선택만 받아 서버에서 다시 채점합니다.
 - **오류 메시지 노출 방지**: 500 응답은 일반 문구만 반환하고, 상세 오류는 서버 로그에만 남깁니다.
+- **AI 호출 남용 방지**: AI를 호출하는 API는 IP별로 분당 요청 수를 제한하고, 넘으면 429와 `Retry-After`를 돌려줍니다. 서버 메모리에서 세므로, 여러 인스턴스로 운영할 때는 Redis 같은 공유 저장소로 바꿔야 합니다.
 
 ### 4. 불안정한 AI 서버에 대응하기
 
@@ -218,7 +222,7 @@ evals/                        # 평가셋
 
 | 항목 | 필수 여부 | 설명 |
 |---|---|---|
-| Node.js 20.12 이상 | 필수 | |
+| Node.js 22 이상 | 필수 | |
 | OpenAI 호환 AI 서버 | AI 기능에 필요 | vLLM, Ollama 등 `/v1/chat/completions`를 제공하는 서버 |
 | PostgreSQL (Neon 권장) | 선택 | 없으면 결과 저장과 커뮤니티 통계만 꺼지고 나머지는 동작 |
 
@@ -245,6 +249,7 @@ DATABASE_URL=postgres://...
 # AI_TIMEOUT_MS=30000        # 요청 1회당 타임아웃
 # AI_JSON_MODE=true          # false면 response_format(json_object)을 보내지 않음
 # AI_MAX_CONCURRENCY=1       # 서버 인스턴스당 동시 AI 요청 수 상한
+# RATE_LIMIT_PER_MINUTE=20   # API별 IP당 분당 요청 수 상한 (0이면 제한 없음)
 ```
 
 > AI 엔드포인트 주소는 코드에 넣지 않고 `.env`의 `AI_API_URL`로만 지정합니다. 설정하지 않으면 AI 요청이 설정 오류로 실패합니다.
@@ -280,8 +285,17 @@ npm run db:init                # 적용
 npm run dev     # 개발 서버 (http://localhost:3000)
 npm run build   # 프로덕션 빌드
 npm run start   # 프로덕션 서버
-npm run lint    # 린트
 ```
+
+### 검사
+
+```bash
+npm run lint        # ESLint
+npm run typecheck   # TypeScript 타입 검사
+npm test            # 단위 테스트 (AI 서버·DB 불필요)
+```
+
+단위 테스트는 채점 규칙(모든 응답 조합에서 비율 합 100, 정규화, 동점 처리), 정답 유출 방지, 세션 검증, AI 클라이언트의 재시도 규칙, 호출 제한을 검사합니다. 같은 검사가 push와 PR마다 GitHub Actions에서 실행됩니다.
 
 <br>
 
@@ -320,8 +334,9 @@ npm run eval:trolley -- --ai                           # AI 해석까지 검증
 - AI에게 맡길 일과 코드가 할 일을 나누는 것이 신뢰성의 핵심이었습니다. 숫자와 판정 결과는 코드가, 해석은 AI가 맡도록 바꾼 뒤 결과가 안정됐습니다.
 
 **다음 단계**
-- [ ] 채점 로직 단위 테스트와 GitHub Actions CI
-- [ ] AI API 호출 횟수 제한(rate limit)
+- [x] 채점 로직 단위 테스트와 GitHub Actions CI
+- [x] AI API 호출 횟수 제한(rate limit)
+- [ ] 여러 인스턴스에서도 동작하는 공유 저장소 기반 호출 제한
 - [ ] 바다거북스프 퀴즈 추가 (현재 2개)
 - [ ] AI 서버 없이도 체험할 수 있는 데모 모드
 - [ ] AI 서버를 HTTPS로 운영 (현재 원격 `http://` 주소를 쓰면 운영 환경에서 경고 로그를 남김)

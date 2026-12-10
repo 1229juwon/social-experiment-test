@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { generateAISummary, resolveTestResult, toTestResult, type TestResult } from "@/lib/ai/summarize";
 import { isDatabaseConfigured, sql } from "@/lib/db";
+import { rateLimitResponse } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +31,9 @@ async function saveTestResult(result: TestResult, analysis: unknown) {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimitResponse("summarize", request);
+  if (limited) return limited;
+
   try {
     let body: unknown;
     try {

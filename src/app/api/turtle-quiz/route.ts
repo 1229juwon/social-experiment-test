@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getTurtleQuizById } from "@/lib/turtle-quizzes";
 import { createTurtleQuizJudge, evaluateSolutionAttempt } from "@/lib/turtle-quiz-judge";
 import { restoreQuizSession, TurtleQuizEngine, type TurtleQuiz } from "@/lib/turtle-quiz";
+import { rateLimitResponse } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,12 @@ export async function POST(request: Request) {
     body = (await request.json()) as RequestBody;
   } catch {
     return errorResponse("Invalid JSON body", 400);
+  }
+
+  // AI를 호출하는 액션만 제한한다(힌트·포기는 AI를 쓰지 않음).
+  if (body.action === "ask" || body.action === "solve") {
+    const limited = rateLimitResponse("turtle-quiz", request);
+    if (limited) return limited;
   }
 
   try {
