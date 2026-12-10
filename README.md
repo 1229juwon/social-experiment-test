@@ -216,27 +216,29 @@ evals/                        # 평가셋
 
 ### 요구 사항
 
-- Node.js 20 이상
-- PostgreSQL 데이터베이스 (Neon 권장)
-- OpenAI 호환 chat completions API를 제공하는 vLLM 서버
+| 항목 | 필수 여부 | 설명 |
+|---|---|---|
+| Node.js 20.12 이상 | 필수 | |
+| OpenAI 호환 AI 서버 | AI 기능에 필요 | vLLM, Ollama 등 `/v1/chat/completions`를 제공하는 서버 |
+| PostgreSQL (Neon 권장) | 선택 | 없으면 결과 저장과 커뮤니티 통계만 꺼지고 나머지는 동작 |
 
-### 설치
+### 1. 설치
 
 ```bash
 npm install
 ```
 
-### 환경 변수
+### 2. 환경 변수
 
 `.env.local`은 커밋된 템플릿입니다. `.env`로 복사한 뒤 실제 값을 입력하세요(PowerShell: `Copy-Item .env.local .env`). 실제 키와 주소는 `.env`에만 넣고, `.env`는 git에 포함되지 않습니다.
 
 ```bash
-# PostgreSQL (Neon) 연결 문자열
-DATABASE_URL=postgres://...
-
-# 자체 로컬 vLLM 서버 (OpenAI 호환, 서버 전용)
+# AI 서버 (OpenAI 호환, 서버 전용)
 AI_API_KEY=...
 AI_API_URL=http://localhost:8000/v1/chat/completions   # 필수
+
+# PostgreSQL (선택)
+DATABASE_URL=postgres://...
 
 # 선택 (기본값)
 # AI_MODEL=Qwen3.6-35B-A3B
@@ -247,7 +249,32 @@ AI_API_URL=http://localhost:8000/v1/chat/completions   # 필수
 
 > AI 엔드포인트 주소는 코드에 넣지 않고 `.env`의 `AI_API_URL`로만 지정합니다. 설정하지 않으면 AI 요청이 설정 오류로 실패합니다.
 
-### 실행
+<details>
+<summary>자체 vLLM 서버가 없다면: Ollama로 실행하기</summary>
+
+```bash
+ollama pull qwen3:8b
+```
+
+```bash
+AI_API_KEY=ollama                                   # Ollama는 키를 검사하지 않지만 빈 값은 허용되지 않음
+AI_API_URL=http://localhost:11434/v1/chat/completions
+AI_MODEL=qwen3:8b
+```
+
+작은 모델은 판정 정확도가 낮을 수 있습니다. `npm run eval:turtle`로 정확도를 확인할 수 있습니다.
+</details>
+
+### 3. 데이터베이스 (선택)
+
+`DATABASE_URL`을 설정했다면 테이블을 만듭니다. 스키마는 [`db/schema.sql`](db/schema.sql)에 있고, 여러 번 실행해도 안전합니다.
+
+```bash
+npm run db:init -- --dry-run   # 실행할 SQL만 확인
+npm run db:init                # 적용
+```
+
+### 4. 실행
 
 ```bash
 npm run dev     # 개발 서버 (http://localhost:3000)

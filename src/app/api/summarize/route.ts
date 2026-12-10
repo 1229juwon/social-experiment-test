@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { generateAISummary, resolveTestResult, toTestResult, type TestResult } from "@/lib/ai/summarize";
-import { sql } from "@/lib/db";
+import { isDatabaseConfigured, sql } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +49,15 @@ export async function POST(request: Request) {
     }
 
     const { analysis } = await generateAISummary(resolved.experiment, resolved.result);
-    const resultId = await saveTestResult(toTestResult(resolved.experiment, resolved.result), analysis);
+    // 저장은 부가 기능이다. DB가 없거나 저장에 실패해도 이미 만든 AI 해석은 돌려준다.
+    let resultId: string | null = null;
+    if (isDatabaseConfigured()) {
+      try {
+        resultId = await saveTestResult(toTestResult(resolved.experiment, resolved.result), analysis);
+      } catch (error) {
+        console.error("Result save error:", error);
+      }
+    }
 
     return Response.json({ analysis, resultId });
   } catch (error) {

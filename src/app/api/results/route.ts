@@ -1,5 +1,5 @@
 import { isMoralAxis, type MoralAxis } from "@/lib/moralAxis";
-import { sql } from "@/lib/db";
+import { isDatabaseConfigured, sql } from "@/lib/db";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -54,28 +54,15 @@ function parseLimit(url: string) {
   return Math.min(20, Math.max(1, parsed));
 }
 
-async function hasColumn(
-  schema: string,
-  table: string,
-  column: string,
-): Promise<boolean> {
-  const rows = await sql`
-    SELECT 1 as ok
-    FROM information_schema.columns
-    WHERE table_schema = ${schema}
-      AND table_name = ${table}
-      AND column_name = ${column}
-    LIMIT 1
-  `;
-
-  return Array.isArray(rows) && rows.length > 0;
-}
-
 export async function GET(request: Request) {
   const limit = parseLimit(request.url);
 
-  try {
+  if (!isDatabaseConfigured()) {
+    const empty: CommunityResultsResponse = { ok: true, total: 0, axisCounts: [], recent: [] };
+    return NextResponse.json(empty, { headers: { "Cache-Control": "no-store" } });
+  }
 
+  try {
     const axisRows = await sql`
       SELECT top_axis, COUNT(*)::int AS count
       FROM neondb.test_results
@@ -95,29 +82,17 @@ export async function GET(request: Request) {
 
     const total = axisCounts.reduce((sum, item) => sum + item.count, 0);
 
-    const createdAtExists = await hasColumn("neondb", "test_results", "created_at");
-
-    const recentRows = createdAtExists
-      ? await sql`
-          SELECT
-            id,
-            title,
-            top_axis,
-            analysis->'coreDiscovery'->>'profileName' AS profile_name,
-            created_at
-          FROM neondb.test_results
-          ORDER BY created_at DESC
-          LIMIT ${limit}
-        `
-      : await sql`
-          SELECT
-            id,
-            title,
-            top_axis,
-            analysis->'coreDiscovery'->>'profileName' AS profile_name
-          FROM neondb.test_results
-          LIMIT ${limit}
-        `;
+    const recentRows = await sql`
+      SELECT
+        id,
+        title,
+        top_axis,
+        analysis->'coreDiscovery'->>'profileName' AS profile_name,
+        created_at
+      FROM neondb.test_results
+      ORDER BY created_at DESC
+      LIMIT ${limit}
+    `;
 
     const recent: RecentResult[] = (Array.isArray(recentRows) ? recentRows : [])
       .map((row) => {
