@@ -22,16 +22,18 @@ npm install
 # PostgreSQL (Neon) connection string
 DATABASE_URL=postgres://...
 
-# Self-hosted AI model (OpenAI-compatible, server-only)
+# 자체 로컬 vLLM 서버 (OpenAI 호환, server-only)
 AI_API_KEY=...
+AI_API_URL=http://localhost:8000/v1/chat/completions   # 필수: 로컬 vLLM 엔드포인트
 # Optional overrides (defaults shown)
-# AI_API_URL=http://localhost:8000/v1/chat/completions
 # AI_MODEL=Qwen3.6-35B-A3B
 # AI_TIMEOUT_MS=30000        # 요청 1회당 타임아웃
 # AI_JSON_MODE=true          # false면 response_format(json_object)을 보내지 않음
 # AI_MAX_CONCURRENCY=1       # 서버 인스턴스당 동시 AI 요청 수 상한
 ```
 
+> AI 엔드포인트 URL은 코드에 하드코딩하지 않으며 설정 파일(`.env`)의 `AI_API_URL`로만 지정합니다. 설정되지 않으면 AI 요청이 `config` 오류로 실패합니다.
+>
 > AI 서버는 `user` 역할 메시지가 없으면 400(`No user query found in messages.`)을 반환합니다.
 > `src/lib/ai/chatClient.ts`의 `sendChatCompletion` / `completeJson`은 이를 사전에 검사합니다.
 >
@@ -103,7 +105,7 @@ npm run eval:turtle -- --quiz elevator-secret-002 --only questions
 
 ## 보안 메모
 
-- 현재 AI 서버(`localhost:8000`)는 HTTPS를 지원하지 않아 API 키가 평문으로 전송됩니다. 운영 환경(`NODE_ENV=production`)에서는 서버 시작 후 첫 AI 호출 때 경고 로그를 남깁니다. 서버에 TLS가 적용되면 `AI_API_URL`을 `https://`로 바꾸세요.
+- AI 서버는 자체 로컬 vLLM입니다. `AI_API_URL`이 localhost가 아닌 `http://` 주소이면 API 키가 평문으로 전송되므로, 운영 환경(`NODE_ENV=production`)에서는 서버 시작 후 첫 AI 호출 때 경고 로그를 남깁니다. 원격에서 접근한다면 `https://` 엔드포인트를 사용하세요.
 
 ## Learn More
 

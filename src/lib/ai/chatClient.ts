@@ -1,10 +1,11 @@
 /* ─────────────────────────────────────────────
-   Self-hosted AI model — OpenAI-compatible chat completions
+   자체 로컬 vLLM 서버 — OpenAI 호환 chat completions
    Server-only: env vars must NOT use the NEXT_PUBLIC_ prefix.
+   엔드포인트 URL은 코드에 두지 않고 설정 파일(.env)에서만 읽는다.
 
    env:
      AI_API_KEY      (필수)
-     AI_API_URL      기본 http://localhost:8000/v1/chat/completions
+     AI_API_URL      (필수) vLLM 엔드포인트, 예: http://localhost:8000/v1/chat/completions
      AI_MODEL        기본 Qwen3.6-35B-A3B
      AI_TIMEOUT_MS   요청당 타임아웃. 기본 30000
      AI_JSON_MODE    "false"면 response_format(json_object)을 보내지 않음
@@ -12,7 +13,6 @@
                          (vLLM 동시 요청 처리는 서버 설정으로 수정됨)
    ───────────────────────────────────────────── */
 
-const DEFAULT_AI_API_URL = "http://localhost:8000/v1/chat/completions";
 const DEFAULT_AI_MODEL = "Qwen3.6-35B-A3B";
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_TOKENS = 1_024;
@@ -81,9 +81,9 @@ export type ChatResult = {
 
 let warnedInsecureUrl = false;
 
-/** API 키가 평문으로 전송되는 설정이면 운영 환경에서 한 번 경고한다(현재 AI 서버는 HTTPS 미지원). */
-function warnIfInsecure(url: string) {
-  if (warnedInsecureUrl || process.env.NODE_ENV !== "production") return;
+/** API 키가 평문으로 전송되는 설정이면 운영 환경에서 한 번 경고한다. */
+function warnIfInsecure(url: string | undefined) {
+  if (!url || warnedInsecureUrl || process.env.NODE_ENV !== "production") return;
   try {
     const { protocol, hostname } = new URL(url);
     if (protocol === "http:" && hostname !== "localhost" && hostname !== "127.0.0.1") {
@@ -96,9 +96,10 @@ function warnIfInsecure(url: string) {
 }
 
 function getConfig() {
-  warnIfInsecure(process.env.AI_API_URL || DEFAULT_AI_API_URL);
+  const url = process.env.AI_API_URL?.trim() || undefined;
+  warnIfInsecure(url);
   return {
-    url: process.env.AI_API_URL || DEFAULT_AI_API_URL,
+    url,
     model: process.env.AI_MODEL || DEFAULT_AI_MODEL,
     apiKey: process.env.AI_API_KEY,
     timeoutMs: Number.parseInt(process.env.AI_TIMEOUT_MS ?? "", 10) || DEFAULT_TIMEOUT_MS,
@@ -183,6 +184,10 @@ async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promi
   if (!config.apiKey) {
     throw new AiError("config", "AI_API_KEY not configured");
   }
+  const url = config.url;
+  if (!url) {
+    throw new AiError("config", "AI_API_URL not configured");
+  }
 
   const timeoutMs = options.timeoutMs ?? config.timeoutMs;
   const body: Record<string, unknown> = {
@@ -198,7 +203,7 @@ async function requestOnce(messages: ChatMessage[], options: ChatOptions): Promi
 
   let response: { ok: boolean; status: number; text: string };
   try {
-    response = await withConcurrencyLimit(() => fetch(config.url, {
+    response = await withConcurrencyLimit(() => fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
