@@ -9,7 +9,7 @@
      AI_TIMEOUT_MS   요청당 타임아웃. 기본 30000
      AI_JSON_MODE    "false"면 response_format(json_object)을 보내지 않음
      AI_MAX_CONCURRENCY  이 프로세스에서 동시에 보내는 요청 수 상한. 기본 1
-                         (현재 서버는 동시 요청이 2건만 돼도 "!!!!…" 반복 같은 깨진 출력을 낸다)
+                         (vLLM 동시 요청 처리는 서버 설정으로 수정됨)
    ───────────────────────────────────────────── */
 
 const DEFAULT_AI_API_URL = "http://localhost:8000/v1/chat/completions";

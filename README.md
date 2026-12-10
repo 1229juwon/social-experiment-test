@@ -14,7 +14,9 @@ AI를 활용한 트롤리 딜레마 실험 플랫폼입니다.
 npm install
 ```
 
-2. Create `.env.local`
+2. Create `.env`
+
+`.env.local` is a committed template only. Copy it to `.env` and set your actual values there (in PowerShell: `Copy-Item .env.local .env`). If `.env` already exists, update it instead of overwriting it. Do not put real credentials in `.env.local`; `.env` is excluded from git.
 
 ```bash
 # PostgreSQL (Neon) connection string
@@ -33,8 +35,8 @@ AI_API_KEY=...
 > AI 서버는 `user` 역할 메시지가 없으면 400(`No user query found in messages.`)을 반환합니다.
 > `src/lib/ai/chatClient.ts`의 `sendChatCompletion` / `completeJson`은 이를 사전에 검사합니다.
 >
-> 동시 요청이 몰리면 서버가 `"!!!!…"`처럼 같은 문자를 반복하는 깨진 출력을 냅니다(동시 2건부터 발생, 1건일 때는 발생하지 않음).
-> 클라이언트는 동시 요청 수를 `AI_MAX_CONCURRENCY`로 제한하고, 깨진 출력은 감지해 재시도합니다.
+> vLLM 설정 변경으로 동시 요청 시 발생하던 반복 문자 출력을 수정했습니다. 2026-12-10에 `AI_MAX_CONCURRENCY=4`로 거북이스프 질문 평가 28건을 실행해 깨진 출력과 요청 오류가 없는 것을 확인했습니다. 의미 판정은 28건 중 27건이 기대 라벨과 일치했습니다.
+> 클라이언트는 동시 요청 수를 `AI_MAX_CONCURRENCY`로 제한하며, 반복 문자를 포함한 깨진 출력은 감지해 재시도합니다.
 
 3. Run dev server
 
