@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { experiments, personalityTypes } from "@/lib/tests";
+import { experiments, personalityTypes } from "@/lib/experiments";
 import { CommunityResultsCard } from "./_components/CommunityResultsCard";
 
 const BADGE_TONES = ["green", "amber", "gray"] as const;
@@ -35,32 +35,6 @@ export default function Home() {
       </section>
 
       <section className="mt-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {/**
-        <Card>
-          <CardTitle>Color</CardTitle>
-          <CardDescription>
-            primary, surface, line, muted 토큰 기반으로 명확한 대비를
-            유지합니다.
-          </CardDescription>
-          <div className="mt-4 flex gap-2">
-            <span className="h-8 w-8 rounded-full bg-primary" />
-            <span className="h-8 w-8 rounded-full border border-line bg-surface" />
-            <span className="h-8 w-8 rounded-full bg-[#111827]" />
-            <span className="h-8 w-8 rounded-full bg-primary-soft" />
-          </div>
-        </Card>
-        */}
-        {/**
-        <Card>
-          <CardTitle>Typography</CardTitle>
-          <CardDescription>
-            헤딩은 Plus Jakarta Sans 중심의 굵은 위계, 본문은 높은 가독성에
-            맞췄습니다.
-          </CardDescription>
-          <p className="mt-4 text-sm text-muted-foreground">Body / 15.6px / 1.55</p>
-          <p className="title-lg mt-1">Title / 20px / 1.3</p>
-        </Card>
-        */}
         <Card>
           <CardTitle>Experiments</CardTitle>
           <CardDescription>

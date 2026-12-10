@@ -13,7 +13,7 @@ import {
   type MoralAxis,
   type MoralSignal,
   type PersonalityType,
-} from "@/lib/tests";
+} from "@/lib/experiments";
 
 export const MORAL_AXES: readonly MoralAxis[] = [
   "utilitarian",

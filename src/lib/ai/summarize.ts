@@ -13,7 +13,7 @@ import {
   type MoralSignal,
 } from "@/lib/moralAxis";
 import { computeExperimentResult, type AnswerMap, type ExperimentResult } from "@/lib/scoring";
-import { getExperimentById, type Experiment } from "@/lib/tests";
+import { getExperimentById, type Experiment } from "@/lib/experiments";
 
 /** 클라이언트가 /api/summarize 로 보내는 결과. 서버는 experimentId + 선택만 신뢰하고 나머지는 재계산한다. */
 export interface TestSelection {

@@ -137,7 +137,7 @@ src/
     ├── ai/summarize.ts       # 트롤리 AI 해석
     ├── scoring.ts            # 윤리 축 채점
     ├── turtle-quiz-judge.ts  # 바다거북스프 AI 판정
-    └── tests.ts              # 트롤리 실험 데이터
+    └── experiments.ts        # 트롤리 실험 데이터
 scripts/                      # 정확도 평가 스크립트
 evals/                        # 평가셋
 ```

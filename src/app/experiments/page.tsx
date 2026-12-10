@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { experiments } from "@/lib/tests";
+import { experiments } from "@/lib/experiments";
 
 export default function ExperimentsHomePage() {
   return (

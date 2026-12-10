@@ -43,3 +43,6 @@ next-env.d.ts
 
 # eval reports
 /evals/reports/
+
+# editor (personal settings)
+.vscode/

@@ -9,7 +9,7 @@ import {
   getAxisLabel,
   getProfileDescription,
   type Experiment,
-} from "@/lib/tests";
+} from "@/lib/experiments";
 import {
   countDominantAxisSelections,
   MIXED_GAP_PERCENT,

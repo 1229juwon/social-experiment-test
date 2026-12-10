@@ -46,7 +46,7 @@ function tokens(text: string): string[] {
 }
 
 async function main() {
-  const { experiments } = await import("../src/lib/tests");
+  const { experiments } = await import("../src/lib/experiments");
   const { computeExperimentResult, MORAL_AXES } = await import("../src/lib/scoring");
 
   const selected = experiments.filter((experiment) => !args.experiment || experiment.id === args.experiment);
