@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type UseRequestKeyedAsyncOptions<TData> = {
   enabled: boolean;
@@ -24,9 +24,12 @@ export function useRequestKeyedAsync<TData>({
   const initialDataRef = useRef(initialData);
   const fallbackErrorMessageRef = useRef(fallbackErrorMessage);
 
-  runRef.current = run;
-  initialDataRef.current = initialData;
-  fallbackErrorMessageRef.current = fallbackErrorMessage;
+  // 렌더링 중에는 ref를 쓰지 않는다. 레이아웃 이펙트는 아래 요청 이펙트보다 먼저 실행되므로 항상 최신 값을 본다.
+  useLayoutEffect(() => {
+    runRef.current = run;
+    initialDataRef.current = initialData;
+    fallbackErrorMessageRef.current = fallbackErrorMessage;
+  });
 
   useEffect(() => {
     if (!enabled || !requestKey) {
