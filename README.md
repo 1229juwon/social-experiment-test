@@ -1,123 +1,300 @@
-# TrolleyTests (Social Experiment Test)
+# TrolleyTests: 이지선다로 사람과 이야기를 읽는 AI 실험실
 
-AI를 활용한 트롤리 딜레마 실험 플랫폼입니다.
+> 두 개의 선택지 중 무엇을 골랐는지보다, **왜 그것을 골랐는지**가 더 많은 것을 말해 준다.
 
-## Requirements
+트롤리 딜레마로 사용자의 도덕적 판단 성향을 분석하고, '예/아니오' 질문만으로 이상한 사건의 진상을 추리하는 바다거북스프 게임을 AI와 함께 플레이하는 웹 서비스입니다.
+두 콘텐츠 모두 **이지선다**, 즉 둘 중 하나를 고르는 구조 위에 만들었습니다.
 
-- Node.js 20+
+<!-- 스크린샷: 메인 화면 -->
+![메인 화면](docs/screenshots/home.png)
 
-## Setup
+<br>
 
-1. Install dependencies
+## 목차
+
+- [만든 이유](#만든-이유)
+- [주요 기능](#주요-기능)
+- [기술 스택](#기술-스택)
+- [아키텍처](#아키텍처)
+- [핵심 문제와 해결 과정](#핵심-문제와-해결-과정)
+- [개발 과정](#개발-과정)
+- [실행 방법](#실행-방법)
+- [평가 실행](#평가-실행)
+- [API](#api)
+- [회고와 다음 단계](#회고와-다음-단계)
+
+<br>
+
+## 만든 이유
+
+### 이지선다는 단순하지만, 그 답이 가리키는 것은 단순하지 않다
+
+"다섯 명을 구하기 위해 레버를 당겨 한 명을 희생시킬 것인가?"
+
+트롤리 딜레마의 선택지는 두 개뿐입니다. 그런데 같은 '당긴다'를 고른 사람이라도 이유는 제각각입니다.
+어떤 사람은 살릴 수 있는 사람의 수를 셌고, 어떤 사람은 아무것도 하지 않는 것도 선택이라고 생각했고, 어떤 사람은 그 순간 자신이 감당할 수 있는 책임의 크기를 따졌습니다.
+**선택지는 두 개지만, 그 선택에 이르는 생각은 사람마다 다릅니다.**
+
+더 흥미로운 점은 같은 사람의 답도 상황이 바뀌면 달라진다는 것입니다.
+레버를 당겨 한 명을 희생시키는 데 동의한 사람 중 상당수는, 같은 결과를 위해 육교 위에서 사람을 직접 미는 것에는 반대합니다.
+숫자는 똑같이 다섯 대 하나인데 답이 바뀝니다. 이 차이는 그 사람이 무의식적으로 중요하게 여기는 가치를 드러냅니다.
+'결과가 같다면 수단은 상관없는가', '직접 하는 것과 간접적으로 하는 것은 다른가' 같은 기준입니다.
+
+저는 이 점에 끌렸습니다. **여러 개의 이지선다를 연속으로 던지면, 한 번의 선택으로는 보이지 않던 판단의 패턴이 보입니다.**
+그래서 하나의 딜레마가 아니라 상황을 조금씩 바꾼 여러 문항을 묶어 실험을 구성했습니다.
+선택 결과를 7개의 윤리 축으로 점수화하고, 그 결과를 사람이 읽을 수 있는 문장으로 해석하는 부분은 AI에게 맡겼습니다.
+
+### 반대 방향의 이지선다: 예/아니오로 진상에 다가가기
+
+트롤리 딜레마가 **이지선다로 사람을 읽는 것**이라면, 바다거북스프는 **이지선다로 이야기를 읽는 것**입니다.
+
+바다거북스프에서는 기묘한 상황만 주어지고, 플레이어는 '예/아니오'로 답할 수 있는 질문만 던질 수 있습니다.
+"남자는 의사를 알고 있었나요?" → 아니오. "의사는 여자인가요?" → 예.
+답 하나하나는 1비트의 정보에 불과하지만, 그것이 쌓이면 처음에는 말이 안 되던 상황이 하나의 이야기로 맞춰집니다.
+
+두 콘텐츠를 나란히 두면 이지선다가 양쪽 방향으로 작동합니다.
+
+| | 트롤리 딜레마 | 바다거북스프 |
+|---|---|---|
+| 누가 고르는가 | 사용자가 둘 중 하나를 고른다 | AI가 질문에 예/아니오로 답한다 |
+| 무엇을 알아내는가 | 선택이 쌓여 **사람의 가치관**이 드러난다 | 답이 쌓여 **사건의 진상**이 드러난다 |
+| AI의 역할 | 선택의 이유를 해석한다 | 질문이 진상과 맞는지 판정한다 |
+
+### 그래서 정확도에 집착했다
+
+이지선다의 답은 하나만 틀려도 전체가 무너집니다.
+바다거북스프에서 AI가 '예'여야 할 질문에 '아니오'라고 답하면, 플레이어는 그 뒤로 잘못된 방향으로 추리하게 되고 게임은 끝까지 풀리지 않습니다.
+트롤리 해석도 마찬가지입니다. 사용자가 '당기지 않는다'를 골랐는데 AI가 '당겼다'고 해석하면 그 분석은 의미가 없습니다.
+
+그래서 이 프로젝트의 상당 부분은 **AI의 판정을 그대로 믿지 않고, 측정하고, 고치는 일**에 썼습니다.
+평가셋을 만들어 정확도를 숫자로 확인하고, 실패한 케이스를 분석해 프롬프트와 구조를 바꿨습니다.
+자세한 내용은 [핵심 문제와 해결 과정](#핵심-문제와-해결-과정)에 정리했습니다.
+
+<br>
+
+## 주요 기능
+
+### 1. 트롤리 딜레마 실험
+
+<!-- 스크린샷: 문항 선택 화면 / 결과 분석 화면 -->
+![트롤리 딜레마 문항](docs/screenshots/trolley-question.png)
+![트롤리 딜레마 결과](docs/screenshots/trolley-result.png)
+
+- **8가지 주제, 26개 문항, 52개 선택지**: 고전 선로, 개인 희생, 사회 정책, 윤리 일관성, 의료 자원 배분, 기술 윤리, 미래 세대, 전시 윤리
+- **7개 윤리 축으로 점수화**: 공리주의, 의무론, 덕 윤리, 배려 윤리, 자율성, 정의, 성스러움(생명·자연 존중)
+- **7가지 성향 유형**: 냉철한 공리주의자, 원칙의 수호자, 덕목 지향 이상주의자, 관계 중심적 배려자, 자율성 수호자, 정의 추구자, 실용적 혼합주의자
+- **AI 해석**: 점수와 유형은 코드가 계산하고, AI는 "왜 이런 선택을 했을지"를 해석하는 문장만 작성
+- **커뮤니티 결과**: 다른 사용자들의 성향 분포를 홈 화면에서 확인
+
+### 2. 바다거북스프 (상황추리 게임)
+
+<!-- 스크린샷: 질문하는 화면 / 정답을 맞힌 화면 -->
+![바다거북스프 플레이](docs/screenshots/turtle-play.png)
+![바다거북스프 정답](docs/screenshots/turtle-solved.png)
+
+- **자유 질문 → AI 판정**: 플레이어가 자유롭게 입력한 질문을 AI가 `예 / 아니오 / 상관없음`으로 판정
+- **정답 제출**: 플레이어의 추리를 AI가 `정답 / 부분 정답 / 오답`으로 채점
+- **단계별 힌트와 포기**: 막히면 힌트를 열거나 해설을 볼 수 있음
+- **정답 유출 방지**: 진상과 힌트 원문은 브라우저로 보내지 않고 서버에만 둠
+
+<br>
+
+## 기술 스택
+
+| 분류 | 기술 |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Next.js Route Handlers (서버 전용 AI·DB 호출) |
+| Database | PostgreSQL (Neon Serverless) |
+| AI | 자체 로컬 vLLM 서버, Qwen3.6-35B-A3B (OpenAI 호환 API) |
+| 평가 | tsx 기반 자체 평가 스크립트 (`scripts/`, `evals/`) |
+
+<br>
+
+## 아키텍처
+
+```mermaid
+flowchart LR
+    U[사용자 브라우저] -->|선택지 / 질문| API[Next.js Route Handlers]
+    API -->|서버에서 재채점| S[scoring.ts<br/>7개 윤리 축 점수화]
+    API -->|해석 요청 / 질문 판정| C[chatClient.ts<br/>재시도 · 동시 요청 제한 · 출력 검증]
+    C --> V[(자체 로컬 vLLM<br/>Qwen3.6-35B-A3B)]
+    API -->|결과 저장 / 통계| DB[(Neon PostgreSQL)]
+    API -->|라벨만 전달<br/>진상은 서버에 보관| U
+```
+
+```
+src/
+├── app/
+│   ├── api/
+│   │   ├── summarize/        # 트롤리 결과 재채점 + AI 해석 + DB 저장
+│   │   ├── results/          # 커뮤니티 결과 통계
+│   │   └── turtle-quiz/      # 바다거북스프 질문·정답·힌트·포기
+│   ├── experiments/[id]/     # 트롤리 실험 화면
+│   └── situation-deduction/  # 바다거북스프 화면
+└── lib/
+    ├── ai/chatClient.ts      # AI 호출 공통 클라이언트
+    ├── ai/summarize.ts       # 트롤리 AI 해석
+    ├── scoring.ts            # 윤리 축 채점
+    ├── turtle-quiz-judge.ts  # 바다거북스프 AI 판정
+    └── tests.ts              # 트롤리 실험 데이터
+scripts/                      # 정확도 평가 스크립트
+evals/                        # 평가셋
+```
+
+<br>
+
+## 핵심 문제와 해결 과정
+
+### 1. 바다거북스프 판정 정확도: 46.6% → 99.4%
+
+**문제**
+처음에는 키워드 매칭과 AI 판정을 섞어 썼습니다. "의사는 엄마가 아니죠?" 같은 부정문이나 "엄마였어요?" 같은 활용형을 잘못 판정했고, 질문 판정 정확도는 46.6%에 그쳤습니다.
+
+**해결**
+1. **평가셋부터 만들었습니다.** 실제로 나올 법한 질문 58개와 정답 제출 20개, 총 78개 케이스에 기대 라벨을 붙였습니다(`evals/turtle-quiz/cases.json`). 같은 케이스를 3번씩 돌려 일관성도 측정했습니다.
+2. **실패 원인을 분류했습니다.** 시스템 지시와 사용자 입력을 같은 메시지에 섞어 보내 AI 서버가 요청을 거부하던 문제, 부정문 오판, 핵심을 짚은 질문을 '금지'로 막아 버리는 문제 등을 확인했습니다.
+3. **판정을 AI 기반으로 다시 설계했습니다.** 키워드 매칭을 없애고, 라벨별 기준, 평서문·부정형 규칙, 예시 문답, 이전 문답 기록을 프롬프트에 넣었습니다.
+4. **오답 방향을 미리 닫았습니다.** 플레이어가 자주 빠지는 오답 방향(예: "엘리베이터가 고장 났나요?")을 막는 사실을 퀴즈 데이터에 추가했습니다.
+
+**결과** (78개 케이스 × 3회)
+
+| 지표 | 개선 전 | 1차 개선 | 최종 |
+|---|---|---|---|
+| 질문 판정 정확도 | 46.6% | 87.4% | **99.4%** |
+| 정답 판정 정확도 | - | 60.0% | **100%** |
+
+### 2. 트롤리 해석의 신뢰성: AI가 숫자를 바꾸지 못하게
+
+**문제**
+처음에는 AI가 성향 비율과 유형까지 직접 작성했습니다. 그러자 화면의 점수와 AI가 쓴 퍼센트가 다르거나, 사용자가 고르지 않은 선택을 근거로 해석하는 경우가 생겼습니다.
+채점 자체에도 선택지마다 점수 합이 달라 특정 축이 과대평가되는 왜곡이 있었습니다.
+
+**해결**
+- **역할 분리**: 점수, 비율, 유형은 코드(`scoring.ts`)가 계산하고, AI는 해석 문장만 작성합니다.
+- **채점 보정**: 문항당 기여도를 1로 정규화하고, 비율 합이 항상 100이 되도록 반올림합니다. 동점 처리 규칙을 정했고, 1·2위 차이가 10%p 미만이면 '실용적 혼합주의자'로 분류합니다.
+- **선택 대조**: AI에게 사용자의 선택을 먼저 옮겨 적게 한 뒤 실제 선택과 비교합니다. 다르면 교정 메시지와 함께 다시 요청합니다.
+- **근거 제공**: 고르지 않은 선택지와 상황 설명까지 프롬프트에 넣어, AI가 '무엇을 포기했는지'까지 보고 해석하게 했습니다.
+
+**결과**: AI 해석 성공 16/16, 근거성 97%, 충실도 94%
+
+### 3. 정답과 점수가 새지 않게
+
+- **진상 보호**: 바다거북스프의 진상, 사실, 힌트 원문을 브라우저 번들에서 제거했습니다(빌드 결과물에서 확인). 사용자에게는 AI가 쓴 문장이 아니라 라벨(예/아니오)을 보고 코드가 만든 문구만 보여 줍니다.
+- **간접 유출 차단**: 응답에서 `doctor_is_mother`처럼 id만 봐도 정답이 드러나는 필드를 제거했습니다.
+- **점수 조작 방지**: `/api/summarize`는 클라이언트가 보낸 점수를 쓰지 않고, 선택만 받아 서버에서 다시 채점합니다.
+- **오류 메시지 노출 방지**: 500 응답은 일반 문구만 반환하고, 상세 오류는 서버 로그에만 남깁니다.
+
+### 4. 불안정한 AI 서버에 대응하기
+
+자체 호스팅 AI 서버는 동시 요청이 2건을 넘으면 `!!!!`처럼 같은 문자를 반복하는 깨진 출력을 내는 문제가 있었습니다. 이를 위해 AI 호출 공통 클라이언트(`chatClient.ts`)를 만들었습니다.
+
+- 오류를 8가지(설정, HTTP, 타임아웃, 네트워크, 빈 응답, 깨진 출력, 파싱, 스키마)로 구분하고, 재시도할 수 있는 오류만 재시도
+- 프로세스 단위 동시 요청 수 제한(`AI_MAX_CONCURRENCY`)
+- 반복 문자 출력 감지 후 재시도, 모델의 추론 블록(`<think>`) 제거
+- JSON 응답의 스키마 검증 실패도 재시도 대상에 포함
+- AI 호출이 실패하면 추측으로 판정하지 않고, 턴을 소모하지 않은 채 다시 질문하도록 안내
+
+이후 vLLM 서버 설정을 고쳐 동시 요청 4건에서도 깨진 출력과 요청 오류가 없는 것을 확인했습니다(28개 케이스).
+
+<br>
+
+## 개발 과정
+
+| 시기 | 내용 |
+|---|---|
+| 2026.01 | 동조, 방관자 효과, 앵커링 등 사회심리 실험 11종으로 시작 |
+| 2026.04 | 이지선다 구조가 가장 분명한 **트롤리 딜레마**로 주제를 좁히고 디자인 개편, AI 해석 도입 |
+| 2026.04–05 | 온라인 방탈출을 실험적으로 추가, 트롤리 실험 데이터와 윤리 축 재설계 |
+| 2026.05 | 예/아니오 질문으로 진행하는 **바다거북스프** 추가 |
+| 2026.06 | 결과 화면을 3단계 점진적 공개 구조로 개편, AI 제공자 변경(OpenRouter → NVIDIA) |
+| 2026.12 | 주제와 거리가 먼 방탈출 제거, **자체 로컬 vLLM**으로 전환, 평가셋 기반 정확도 개선 |
+
+<br>
+
+## 실행 방법
+
+### 요구 사항
+
+- Node.js 20 이상
+- PostgreSQL 데이터베이스 (Neon 권장)
+- OpenAI 호환 chat completions API를 제공하는 vLLM 서버
+
+### 설치
 
 ```bash
 npm install
 ```
 
-2. Create `.env`
+### 환경 변수
 
-`.env.local` is a committed template only. Copy it to `.env` and set your actual values there (in PowerShell: `Copy-Item .env.local .env`). If `.env` already exists, update it instead of overwriting it. Do not put real credentials in `.env.local`; `.env` is excluded from git.
+`.env.local`은 커밋된 템플릿입니다. `.env`로 복사한 뒤 실제 값을 입력하세요(PowerShell: `Copy-Item .env.local .env`). 실제 키와 주소는 `.env`에만 넣고, `.env`는 git에 포함되지 않습니다.
 
 ```bash
-# PostgreSQL (Neon) connection string
+# PostgreSQL (Neon) 연결 문자열
 DATABASE_URL=postgres://...
 
-# 자체 로컬 vLLM 서버 (OpenAI 호환, server-only)
+# 자체 로컬 vLLM 서버 (OpenAI 호환, 서버 전용)
 AI_API_KEY=...
-AI_API_URL=http://localhost:8000/v1/chat/completions   # 필수: 로컬 vLLM 엔드포인트
-# Optional overrides (defaults shown)
+AI_API_URL=http://localhost:8000/v1/chat/completions   # 필수
+
+# 선택 (기본값)
 # AI_MODEL=Qwen3.6-35B-A3B
 # AI_TIMEOUT_MS=30000        # 요청 1회당 타임아웃
 # AI_JSON_MODE=true          # false면 response_format(json_object)을 보내지 않음
 # AI_MAX_CONCURRENCY=1       # 서버 인스턴스당 동시 AI 요청 수 상한
 ```
 
-> AI 엔드포인트 URL은 코드에 하드코딩하지 않으며 설정 파일(`.env`)의 `AI_API_URL`로만 지정합니다. 설정되지 않으면 AI 요청이 `config` 오류로 실패합니다.
->
-> AI 서버는 `user` 역할 메시지가 없으면 400(`No user query found in messages.`)을 반환합니다.
-> `src/lib/ai/chatClient.ts`의 `sendChatCompletion` / `completeJson`은 이를 사전에 검사합니다.
->
-> vLLM 설정 변경으로 동시 요청 시 발생하던 반복 문자 출력을 수정했습니다. 2026-12-10에 `AI_MAX_CONCURRENCY=4`로 거북이스프 질문 평가 28건을 실행해 깨진 출력과 요청 오류가 없는 것을 확인했습니다. 의미 판정은 28건 중 27건이 기대 라벨과 일치했습니다.
-> 클라이언트는 동시 요청 수를 `AI_MAX_CONCURRENCY`로 제한하며, 반복 문자를 포함한 깨진 출력은 감지해 재시도합니다.
+> AI 엔드포인트 주소는 코드에 넣지 않고 `.env`의 `AI_API_URL`로만 지정합니다. 설정하지 않으면 AI 요청이 설정 오류로 실패합니다.
 
-3. Run dev server
+### 실행
 
 ```bash
-npm run dev
+npm run dev     # 개발 서버 (http://localhost:3000)
+npm run build   # 프로덕션 빌드
+npm run start   # 프로덕션 서버
+npm run lint    # 린트
 ```
 
-## Getting Started
+<br>
 
-Open http://localhost:3000 with your browser.
-
-You can start editing the page by modifying `src/app/page.tsx`.
-
-## Scripts
+## 평가 실행
 
 ```bash
-npm run dev
-npm run lint
-npm run build
-npm run start
-npm run eval:turtle          # 거북이스프 판정 평가 (실제 AI 서버 호출)
-npm run eval:trolley         # 트롤리 채점 검증 (--ai 추가 시 AI 해석 검증)
-```
-
-## Evaluation
-
-거북이스프 판정 정확도는 `evals/turtle-quiz/cases.json` 평가셋으로 측정합니다.
-
-```bash
-npm run eval:turtle -- --runs 3 --label my-change   # 케이스당 3회 반복(일관성 측정)
+npm run eval:turtle                                    # 바다거북스프 판정 평가 (실제 AI 서버 호출)
+npm run eval:turtle -- --runs 3 --label my-change      # 케이스당 3회 반복 (일관성 측정)
 npm run eval:turtle -- --quiz elevator-secret-002 --only questions
+npm run eval:trolley                                   # 트롤리 채점 검증
+npm run eval:trolley -- --ai                           # AI 해석까지 검증
 ```
 
-- `questions`: '질문' 버튼 흐름. `expect`는 허용 라벨 목록입니다.
-- `solves`: '정답 제출' 버튼 흐름. `expectSolved`로 채점합니다.
-- `spoilerTerms`: 사용자 입력에 없는데 AI 메시지에 나오면 스포일러 유출로 집계합니다.
-- 리포트는 `evals/reports/`에 저장됩니다(git 제외). 요약의 `sources`로 AI / fallback(AI 실패) 비율을 확인할 수 있습니다.
-- 실패 케이스에는 AI의 판정 근거(`R:`)와 AI 호출 경고(`W:`)가 함께 출력됩니다.
+- `questions`: 질문 판정 케이스. `expect`는 허용 라벨 목록입니다.
+- `solves`: 정답 제출 케이스. `expectSolved`로 채점합니다.
+- `spoilerTerms`: 사용자가 쓰지 않은 단어가 AI 메시지에 나오면 스포일러 유출로 집계합니다.
+- 리포트는 `evals/reports/`에 저장됩니다(git 제외). 실패 케이스에는 AI의 판정 근거와 호출 경고가 함께 출력됩니다.
+- 트롤리 채점 검증은 모든 응답 조합에서 비율 합이 100인지, 유형 분포가 치우치지 않는지 확인합니다.
 
-## 거북이스프 판정 방식
-
-- 질문 판정과 정답 판정 모두 AI가 수행합니다(`src/lib/turtle-quiz-judge.ts`). 키워드 매칭은 사용하지 않습니다.
-- 사용자에게 보이는 답변 문구는 라벨(YES/NO/…)로부터 코드가 만듭니다. AI가 쓴 문장은 노출하지 않으므로 진상이 새지 않습니다.
-- 핵심을 정확히 짚은 질문(예: "의사가 어머니인가요?")도 참이면 YES로 답합니다(일반적인 바다거북스프 규칙).
-- AI 호출이 실패하면 추측 판정을 하지 않고, 턴을 소모하지 않은 채 다시 질문하도록 안내합니다.
-- 퀴즈의 `facts`에 플레이어가 자주 묻는 오답 방향을 닫아 주는 사실(예: "엘리베이터는 정상 작동한다")을 넣으면 판정이 안정됩니다.
-
-## 트롤리 채점과 AI 해석
-
-- 채점은 `src/lib/scoring.ts`가 담당합니다. 문항당 기여도를 1로 정규화하고, 비율은 합이 정확히 100이 되도록 반올림합니다.
-- 1위 동점은 (1) 그 축이 가장 강하게 반영된 문항 수 → (2) 원점수 → (3) 축 정의 순서로 가립니다. 1·2위 차이가 10%p 미만이면 혼합형(`pragmatic-hybrid`)입니다.
-- 성향 유형(`personalityTypes`)은 1위 축으로 결정되며, 유형명과 비율은 AI가 바꾸지 않습니다. AI는 해석 문장만 작성합니다.
-- `/api/summarize`는 클라이언트가 보낸 점수를 쓰지 않고, `experimentId`와 선택만으로 서버에서 다시 채점합니다.
-- 실험마다 `analysisLens`(AI가 살펴볼 관점)를 둡니다. 새 실험을 추가할 때 함께 작성하세요.
+<br>
 
 ## API
 
-- `POST /api/summarize` — 트롤리 실험 결과 AI 요약 + DB 저장. `experimentId`와 선택만 신뢰하고 서버에서 재채점
-- `GET /api/results?limit=5` — 커뮤니티 결과 요약
-- `POST /api/turtle-quiz` — 거북이스프 진행. `action`: `ask` / `solve` / `hint` / `reveal`
-  - 진상·사실·힌트 원문은 클라이언트 번들에 넣지 않습니다. 힌트는 `hint`, 해설은 `reveal`(포기) 또는 정답을 맞힌 `solve` 응답으로만 전달됩니다.
-  - 응답에서 `reason`, `relatedFactIds`, `matchedFactIds`(사실 id가 정답을 드러냄)를 제외합니다.
-- API 500 응답은 일반 문구만 반환하고, 상세 오류는 서버 로그에 남깁니다.
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| `POST` | `/api/summarize` | 트롤리 결과를 서버에서 재채점하고 AI 해석을 생성해 저장. `experimentId`와 선택만 받음 |
+| `GET` | `/api/results?limit=5` | 커뮤니티 결과 요약 |
+| `POST` | `/api/turtle-quiz` | 바다거북스프 진행. `action`: `ask` / `solve` / `hint` / `reveal` |
 
-## 보안 메모
+<br>
 
-- AI 서버는 자체 로컬 vLLM입니다. `AI_API_URL`이 localhost가 아닌 `http://` 주소이면 API 키가 평문으로 전송되므로, 운영 환경(`NODE_ENV=production`)에서는 서버 시작 후 첫 AI 호출 때 경고 로그를 남깁니다. 원격에서 접근한다면 `https://` 엔드포인트를 사용하세요.
+## 회고와 다음 단계
 
-## Learn More
+**배운 점**
+- AI 기능은 "잘 되는 것 같다"로는 부족하고, 평가셋으로 측정해야 개선 여부를 판단할 수 있었습니다. 정확도가 46.6%에서 99.4%로 오른 과정의 대부분은 프롬프트를 고친 것보다 **실패 케이스를 분류한 일**이었습니다.
+- AI에게 맡길 일과 코드가 할 일을 나누는 것이 신뢰성의 핵심이었습니다. 숫자와 판정 결과는 코드가, 해석은 AI가 맡도록 바꾼 뒤 결과가 안정됐습니다.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**다음 단계**
+- [ ] 채점 로직 단위 테스트와 GitHub Actions CI
+- [ ] AI API 호출 횟수 제한(rate limit)
+- [ ] 바다거북스프 퀴즈 추가 (현재 2개)
+- [ ] AI 서버 없이도 체험할 수 있는 데모 모드
+- [ ] AI 서버를 HTTPS로 운영 (현재 원격 `http://` 주소를 쓰면 운영 환경에서 경고 로그를 남김)
